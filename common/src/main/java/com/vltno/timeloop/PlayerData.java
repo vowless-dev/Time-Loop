@@ -1,7 +1,5 @@
 package com.vltno.timeloop;
 
-import com.vltno.timeloop.compat.voicechat.AudioPersistence;
-import com.vltno.timeloop.compat.voicechat.TimedAudioFrame;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
@@ -10,11 +8,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 public class PlayerData {
     // -- Persisted fields (serialized to config JSON via Gson) --
@@ -59,9 +52,6 @@ public class PlayerData {
         this.tempOffsets = new ArrayList<>();
         this.tempOffsets.add(0f);
         this.activeSegment = 1;
-        // Audio maps are transient (saved separately by AudioPersistence)
-        this.audio = new ConcurrentHashMap<>();
-        this.positions = new ConcurrentHashMap<>();
     }
 
     public String getName() {
@@ -195,76 +185,5 @@ public class PlayerData {
 
     public int getActiveSegment() {
         return activeSegment;
-    }
-
-    /* ----------------- RECORDING (transient - saved via AudioPersistence) ----------------- */
-
-    // iter → seg → list of timed opus frames
-    private transient Map<Integer, Map<Integer, List<TimedAudioFrame>>> audio = new ConcurrentHashMap<>();
-    // iter → seg → tick → position (TreeMap for floor-lookup)
-    private transient Map<Integer, Map<Integer, TreeMap<Integer, Vec3>>> positions = new ConcurrentHashMap<>();
-
-    public void addVoiceFrame(int iteration, int tick, byte[] opus, Vec3 pos) {
-        int seg = activeSegment;
-
-        audio.computeIfAbsent(iteration, i -> new ConcurrentHashMap<>())
-                .computeIfAbsent(seg, s -> new CopyOnWriteArrayList<>())
-                .add(new TimedAudioFrame(tick, opus));
-
-        positions.computeIfAbsent(iteration, i -> new ConcurrentHashMap<>())
-                .computeIfAbsent(seg, s -> new TreeMap<>())
-                .put(tick, pos);
-    }
-
-    /**
-     * Adds a voice frame for a specific iteration and segment.
-     * Used by {@link AudioPersistence} when loading
-     * saved audio from disk (where the segment is known explicitly, not derived
-     * from the active segment).
-     */
-    public void addVoiceFrameForLoad(int iteration, int segment, int tick, byte[] opus, Vec3 pos) {
-        audio.computeIfAbsent(iteration, i -> new ConcurrentHashMap<>())
-                .computeIfAbsent(segment, s -> new CopyOnWriteArrayList<>())
-                .add(new TimedAudioFrame(tick, opus));
-
-        positions.computeIfAbsent(iteration, i -> new ConcurrentHashMap<>())
-                .computeIfAbsent(segment, s -> new TreeMap<>())
-                .put(tick, pos);
-    }
-
-    public Map<Integer, List<TimedAudioFrame>> getAudio(int iteration) {
-        return audio.getOrDefault(iteration, Map.of());
-    }
-
-    /**
-     * Removes all in-memory audio and position data for the given iteration.
-     * Called when old scene entries are trimmed to keep memory in sync with disk.
-     */
-    public void removeAudio(int iteration) {
-        audio.remove(iteration);
-        positions.remove(iteration);
-    }
-
-    /**
-     * Removes all in-memory audio and position data for every iteration.
-     * Called on loop reset to clear all voice data.
-     */
-    public void removeAllAudio() {
-        audio.clear();
-        positions.clear();
-    }
-
-    /**
-     * Look up the player position for a given tick using floor-key lookup.
-     * Returns the position at the latest tick <= the requested tick,
-     * or null if no positions were recorded for this iteration/segment.
-     */
-    public Vec3 getPosition(int iteration, int segment, int tick) {
-        var segMap = positions.get(iteration);
-        if (segMap == null) return null;
-        var tree = segMap.get(segment);
-        if (tree == null || tree.isEmpty()) return null;
-        var entry = tree.floorEntry(tick);
-        return entry != null ? entry.getValue() : tree.firstEntry().getValue();
     }
 }
