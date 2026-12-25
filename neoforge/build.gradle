@@ -12,11 +12,6 @@ version = project.mod_version
 
 neoForge {
     version = neoforge_version
-    parchment {
-        minecraftVersion = parchment_minecraft_version
-        mappingsVersion = parchment_version
-    }
-
     runs {
         client { client() }
         server { server() }
@@ -28,11 +23,10 @@ neoForge {
 }
 
 dependencies {
-    implementation project(path: ':common', configuration: 'namedElements')
     api project(":common")
     implementation files("../libs/MocapPlus-NEOFORGE-${minecraft_version}-${mod_mocap_version}.jar")
 
-    runtimeOnly "maven.modrinth:simple-voice-chat:neoforge-${minecraft_version}-${voicechat_version}"
+    runtimeOnly "maven.modrinth:simple-voice-chat:neoforge-${voicechat_version}+${minecraft_version}"
 }
 
 jar {

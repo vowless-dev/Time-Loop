@@ -14,11 +14,14 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.mt1006.mocap.api.v1.controller.MocapController;
@@ -79,6 +82,7 @@ public class TimeLoop {
 	public static boolean showLoopInfo;
 	public static boolean displayTimeInTicks;
 	public static boolean trackItems;
+	private static final List<ItemEntity> recordedItems = new ArrayList<>(); // items on the ground saved in the last recordings
 	public static int entityTrackingDistance;
 	public static LoopTypes loopType;
 	public static boolean trackChat;
@@ -163,12 +167,15 @@ public class TimeLoop {
             return;
         }
 		LOOP_LOGGER.info("Starting iteration {} of loop", loopIteration);
+		recordedItems.clear();
 		saveRecordings();
+		recordedItems.forEach(Entity::discard); // past players will drop them again
+		recordedItems.clear();
 		removeOldSceneEntries();
 		PlaybackManager.stopAll(CommandOutput.DUMMY, null);
 		playbackStartedThisIteration = false;
 		startRecordings();
-		if (trackTimeOfDay) { serverLevel.setDayTime(startTimeOfDay); }
+		if (trackTimeOfDay) { setDayTime(startTimeOfDay); }
 
 		tickCounter = 0;
 		ticksLeft = loopLengthTicks;
@@ -227,7 +234,7 @@ public class TimeLoop {
                         teleportPosition = joinPosition;
                     }
                     case SPAWN_POSITION -> {
-                        Vec3 spawnPosition = server.overworld().getRespawnData().pos().getBottomCenter();
+                        Vec3 spawnPosition = Vec3.atBottomCenterOf(server.overworld().getRespawnData().pos());
                         if (spawnPosition == null) {
                             LOOP_LOGGER.error("Server has no spawn position yet. (somehow??)");
                             return;
@@ -280,7 +287,7 @@ public class TimeLoop {
 			playerData.setLastDimensionKey(player.level().dimension());
 		});
 
-        startTimeOfDay = serverLevel.getDayTime();
+        startTimeOfDay = getDayTime();
 		isLooping = true;
 		config.isLooping = true;
 		tickCounter = 0;
@@ -322,6 +329,12 @@ public class TimeLoop {
 	/**
 	 * Saves the recordings via the mocap API for all active players.
 	 */
+	private static void addRecordedItems(RecordingContext ctx) {
+		ctx.getTrackedEntities().forEach(tracked -> {
+			if (tracked.getEntity() instanceof ItemEntity item) { recordedItems.add(item); }
+		});
+	}
+
 	public static void saveRecordings() {
 		loopSceneManager.forEachRecordingPlayer(playerData -> {
 			if (!playerData.getActive()) return;
@@ -359,6 +372,7 @@ public class TimeLoop {
 				if (savedFile != null) {
 					float delay = (recordingIndex < offsets.size()) ? offsets.get(recordingIndex) : 0f;
 					sceneFile.add(out, savedFile, buildDelayModifiers(delay));
+					addRecordedItems(primaryCtx);
 					LOOP_LOGGER.info("Saved '{}' to scene '{}' with delay {}s",
 							recordingName, playerSceneName, delay);
 					recordingIndex++;
@@ -398,6 +412,7 @@ public class TimeLoop {
 			if (savedFile != null) {
 				float delay = (recordingIndex < offsets.size()) ? offsets.get(recordingIndex) : 0f;
 				sceneFile.add(out, savedFile, buildDelayModifiers(delay));
+				addRecordedItems(ctx);
 				LOOP_LOGGER.info("Saved split '{}' to scene '{}' with delay {}s",
 						recordingName, playerSceneName, delay);
 				recordingIndex++;
@@ -635,6 +650,14 @@ public class TimeLoop {
 
     public static float convertTicksToSeconds(int ticks) {
         return ticks / 20f;
+    }
+
+    public static long getDayTime() {
+        return serverLevel.getOverworldClockTime();
+    }
+
+    public static void setDayTime(long time) {
+        serverLevel.clockManager().setTotalTicks(serverLevel.registryAccess().getOrThrow(WorldClocks.OVERWORLD), time);
     }
 
     private static final EquipmentSlot[] ARMOR_SLOTS = new EquipmentSlot[] {

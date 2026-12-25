@@ -272,7 +272,7 @@ public class SettingsCommands {
                 for (String filetype : filetypes) {
                     String filename;
                     String finalRawSkinValue = rawSkinValue;
-                    if (!Arrays.stream(filetypes).anyMatch(f -> Objects.equals(f, finalRawSkinValue))) {
+                    if (Arrays.stream(filetypes).noneMatch(finalRawSkinValue::endsWith)) {
                         filename = rawSkinValue + filetype;
                     } else {
                         filename = rawSkinValue;
