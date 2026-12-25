@@ -18,8 +18,6 @@ import org.jetbrains.annotations.Nullable;
 import java.io.File;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.util.Arrays;
-import java.util.Objects;
 import java.util.function.Consumer;
 
 public class SettingsCommands {
@@ -266,29 +264,16 @@ public class SettingsCommands {
                 finalSkin.skinType = SkinTypes.MINESKIN;
                 LoopCommands.LOOP_COMMANDS_LOGGER.info("Detected MineSkin URL {}", finalSkin.value);
             } else {
-                String[] filetypes = {".jpg", ".jpeg", ".png"};
-                boolean foundFile = false;
+                // skins are images, but "list/name" is a text file with skins to choose from randomly
+                String skinName = rawSkinValue.replaceFirst("\\.(png|txt)$", "");
+                String extension = skinName.startsWith("list/") ? ".txt" : ".png";
+                File skinFile = TimeLoop.worldFolder.resolve("mocap_files").resolve("skins").resolve(skinName + extension).toFile();
 
-                for (String filetype : filetypes) {
-                    String filename;
-                    String finalRawSkinValue = rawSkinValue;
-                    if (Arrays.stream(filetypes).noneMatch(finalRawSkinValue::endsWith)) {
-                        filename = rawSkinValue + filetype;
-                    } else {
-                        filename = rawSkinValue;
-                    }
-                    File skinFile = new File(TimeLoop.worldFolder.resolve("mocap_files").resolve("skins").resolve(filename).toString());
-
-                    if (skinFile.isFile()) {
-                        LoopCommands.LOOP_COMMANDS_LOGGER.info("Detected skin at {}", skinFile.getPath());
-                        finalSkin.value = rawSkinValue;
-                        finalSkin.skinType = SkinTypes.FILE;
-                        foundFile = true;
-                        break;
-                    }
-                }
-
-                if (!foundFile) {
+                if (skinFile.isFile()) {
+                    LoopCommands.LOOP_COMMANDS_LOGGER.info("Detected skin at {}", skinFile.getPath());
+                    finalSkin.value = skinName;
+                    finalSkin.skinType = SkinTypes.FILE;
+                } else {
                     source.sendFailure(Component.literal("Skin '" + rawSkinValue + "' is not a valid MineSkin URL or skin file."));
                     return 0;
                 }
