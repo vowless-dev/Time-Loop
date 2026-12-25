@@ -21,7 +21,7 @@ dependencies {
         parchment("org.parchmentmc.data:parchment-${parchment_minecraft_version}:${parchment_version}@zip")
     }
 
-    modCompileOnly files("../libs/Mocap-FABRIC-${minecraft_version}-${mod_mocap_version}.jar")
+    modCompileOnly files("../libs/MocapPlus-FABRIC-${minecraft_version}-${mod_mocap_version}.jar")
 
     compileOnly "org.spongepowered:mixin:0.8.5:processor"
 }

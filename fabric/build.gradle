@@ -28,7 +28,7 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 
     // version with voice chat support, https://github.com/vowless-dev/mc-mocap-mod
-    modImplementation files("../libs/Mocap-FABRIC-${minecraft_version}-${mod_mocap_version}.jar")
+    modImplementation files("../libs/MocapPlus-FABRIC-${minecraft_version}-${mod_mocap_version}.jar")
 
     modRuntimeOnly "maven.modrinth:simple-voice-chat:fabric-${minecraft_version}-${voicechat_version}"
 
