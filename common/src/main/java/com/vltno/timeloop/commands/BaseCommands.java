@@ -3,7 +3,6 @@ package com.vltno.timeloop.commands;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.vltno.timeloop.*;
-import com.vltno.timeloop.compat.VoicechatCompat;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
@@ -129,9 +128,6 @@ public class BaseCommands {
             }
         });
 
-        // Stop voice playback and delete all voice audio (disk + memory)
-        VoicechatCompat.stopPlayback(null);
-        VoicechatCompat.deleteAllAudio();
 
         // Delete orphaned mocap recording files from disk
         TimeLoop.removeAllRecordings();
