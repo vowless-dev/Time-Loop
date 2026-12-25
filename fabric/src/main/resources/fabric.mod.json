@@ -16,11 +16,8 @@
 	"entrypoints": {
 		"main": [
 			"com.vltno.timeloop.fabric.TimeLoopFabric"
-		],
-        "voicechat": [
-          "com.vltno.timeloop.fabric.compat.voicechat.TimeLoopVoicechatPluginFabric"
-        ]
-    },
+		]
+	},
 	"depends": {
 		"minecraft": "${minecraft_version}",
 		"fabricloader": ">=${fabric_loader_version}",
@@ -29,7 +26,7 @@
 		"java": ">=21"
 	},
     "suggests": {
-        "voicechat_api": ">=${voicechat_version}",
-        "vcinteraction": ">=${voicechat_interaction_version}"
+        "voicechat": "*",
+        "vcinteraction": "*"
     }
 }

@@ -1,12 +1,10 @@
 package com.vltno.timeloop;
 
+import com.vltno.timeloop.compat.TimeLoopExtension;
 import com.mojang.serialization.DynamicOps;
 import com.vltno.timeloop.types.LoopTypes;
 import com.vltno.timeloop.types.MaxLoopsTypes;
 import com.vltno.timeloop.types.RewindTypes;
-import com.vltno.timeloop.compat.VoicechatInteractionCompat;
-import com.vltno.timeloop.compat.voicechat.AudioPersistence;
-import com.vltno.timeloop.compat.VoicechatCompat;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -114,6 +112,7 @@ public class TimeLoop {
 
 	public static void init() {
 		loopBossBar = new LoopBossBar();
+		TimeLoopExtension.register();
 
 		LOOP_LOGGER.info("Initializing TimeLoop mod (Common)");
 	}
@@ -164,12 +163,9 @@ public class TimeLoop {
             return;
         }
 		LOOP_LOGGER.info("Starting iteration {} of loop", loopIteration);
-		// Save voice audio to disk before advancing the iteration
-		VoicechatCompat.saveAudio();
 		saveRecordings();
 		removeOldSceneEntries();
 		PlaybackManager.stopAll(CommandOutput.DUMMY, null);
-        VoicechatCompat.stopPlayback(null);
 		playbackStartedThisIteration = false;
 		startRecordings();
 		if (trackTimeOfDay) { serverLevel.setDayTime(startTimeOfDay); }
@@ -244,7 +240,7 @@ public class TimeLoop {
             playerData.setLastDimensionKey(player.level().dimension());
 		});
 
-		// Start mocap scene + voice playback for all players
+		// Start mocap scene + playback for all players
 		startPlaybackForAllPlayers();
 
 		config.loopIteration = loopIteration;
@@ -353,11 +349,11 @@ public class TimeLoop {
 
 		// -- 1. Save the primary recording FIRST ------------------------------
 		MocapActiveRecording primaryRec = activeRecordings.remove(playerName);
-		if (primaryRec != null && primaryRec.isValid()) {
+		if (primaryRec != null && primaryRec.exists()) {
 			RecordingContext primaryCtx = ((ActiveRecording) primaryRec).ctx;
 			primaryCtx.stop(out);
-			
-			if (primaryCtx.state == RecordingContext.State.WAITING_FOR_DECISION) {
+
+			if (primaryCtx.getState() == RecordingContext.State.WAITING_FOR_DECISION) {
 				String recordingName = String.format("%s_loop%d", playerName.toLowerCase(), loopIteration);
 				MocapRecordingFile savedFile = primaryRec.save(out, recordingName);
 				if (savedFile != null) {
@@ -371,7 +367,7 @@ public class TimeLoop {
 							recordingName, playerName);
 				}
 			} else {
-				LOOP_LOGGER.warn("Primary recording for '{}' failed to stop properly (state: {}). Skipping save.", playerName, primaryCtx.state);
+				LOOP_LOGGER.warn("Primary recording for '{}' failed to stop properly (state: {}). Skipping save.", playerName, primaryCtx.getState());
 			}
 		} else {
 			LOOP_LOGGER.warn("No primary mocap recording found for player: {}", playerName);
@@ -380,17 +376,17 @@ public class TimeLoop {
 		// -- 2. Find and save split recording contexts ----------------------
 		List<RecordingContext> splitContexts = new ArrayList<>();
 		for (RecordingContext ctx : new ArrayList<>(RecordingManager.allContexts())) {
-			if (!ctx.source.name.equals("+timeloop")) continue;
+			if (!ctx.source.name.equals(TimeLoopExtension.RECORDING_SOURCE)) continue;
 			if (!ctx.recordedPlayer.getName().getString().equals(playerName)) continue;
-			if (ctx.isRemoved()) continue;
+			if (ctx.getState().removed) continue;
 			splitContexts.add(ctx);
 		}
 
 		for (RecordingContext ctx : splitContexts) {
 			ctx.stop(out);
-			if (ctx.state != RecordingContext.State.WAITING_FOR_DECISION) {
+			if (ctx.getState() != RecordingContext.State.WAITING_FOR_DECISION) {
 				LOOP_LOGGER.warn("Split context for {} in unexpected state: {}, skipping",
-						playerName, ctx.state);
+						playerName, ctx.getState());
 				continue;
 			}
 
@@ -436,13 +432,6 @@ public class TimeLoop {
 		if (isLooping) {
 			LOOP_LOGGER.info("Stopping loop");
 
-			// Save voice audio to disk FIRST (synchronously!) before anything is torn down.
-			try {
-				VoicechatCompat.saveAudio().get(10, java.util.concurrent.TimeUnit.SECONDS);
-			} catch (Exception e) {
-				LOOP_LOGGER.error("Voice audio save failed or timed out during stopLoop", e);
-			}
-
 			isLooping = false;
             config.isLooping = false;
 
@@ -456,15 +445,13 @@ public class TimeLoop {
 			saveRecordings();
 			loopSceneManager.saveRecordingPlayers();
 			PlaybackManager.stopAll(CommandOutput.DUMMY, null);
-            VoicechatCompat.stopPlayback(null);
-			VoicechatInteractionCompat.clearCooldowns();
-			config.save();
+    			config.save();
 			LOOP_LOGGER.info("Loop stopped!");
 		}
 	}
 
 	/**
-	 * Starts mocap scene playback and voice playback for all recording players
+	 * Starts mocap scene playback and playback for all recording players
 	 * that have previous iterations.
 	 */
 	public static void startPlaybackForAllPlayers() {
@@ -496,19 +483,6 @@ public class TimeLoop {
 				} catch (Exception e) {
 					LOOP_LOGGER.error("Failed to start mocap playback for scene '{}': {}", playerSceneName, e.getMessage(), e);
 				}
-
-				var entities = VoicechatCompat.findAllMocapEntities(playerNickname);
-				LOOP_LOGGER.info("Found {} mocap entities for '{}'", entities.size(), playerNickname);
-
-				List<String> elementNames = new ArrayList<>();
-				var elements = sceneFile.getAll(CommandOutput.LOGS);
-				if (elements != null) {
-					for (var elem : elements) {
-						elementNames.add(elem.getName());
-					}
-				}
-
-				VoicechatCompat.onStartPlayback(playerData, entities, elementNames);
 			} else {
 				LOOP_LOGGER.warn("Scene file '{}' not found, skipping playback for player: {}", playerSceneName, playerName);
 			}
@@ -539,6 +513,20 @@ public class TimeLoop {
 		mocapController.setSetting("track_entities", entitiesToTrack);
 		mocapController.setSetting("play_entities", entitiesToTrack);
 		mocapController.setSetting("entity_tracking_distance", String.valueOf(distance));
+	}
+
+	/** Voices are recorded and played by Motion Capture, it only applies Time Loop settings to it. */
+	public static void updateVoiceSettings() {
+		if (mocapController == null) return;
+		// 0 means the same distance as the one used by Simple Voice Chat
+		float distance = voiceAudioDistance != TimeLoopConfig.DEFAULT_VOICE_DISTANCE ? voiceAudioDistance : 0.0f;
+
+		mocapController.setSetting("record_voice", String.valueOf(trackVoice));
+		mocapController.setSetting("voice_distance", String.valueOf(distance));
+		mocapController.setSetting("show_voice_icon", String.valueOf(showPlayerVoiceIcon));
+		mocapController.setSetting("voice_vibrations", String.valueOf(voiceInteractionEnabled));
+		mocapController.setSetting("voice_vibrations_threshold", String.valueOf((double) voiceInteractionThresholdDb));
+		mocapController.setSetting("voice_vibrations_cooldown", String.valueOf(convertTicksToSeconds(voiceInteractionCooldownTicks)));
 	}
 
 	public static void updateInfoBar(int time, int timeLeft) {
@@ -620,28 +608,11 @@ public class TimeLoop {
 			List<MocapSceneElement> toKeep = new ArrayList<>();
 			for (MocapSceneElement element : elements) {
 				String name = element.getName();
-				String[] parts = name.split("_");
-				try {
-					int elemLoop = -1;
-					for (String part : parts) {
-						if (part.startsWith("loop")) {
-							elemLoop = Integer.parseInt(part.substring(4));
-							break;
-						}
-					}
-					if (elemLoop > entriesToRemove) {
-						toKeep.add(element);
-					} else {
-						if (maxLoopsType == MaxLoopsTypes.KEEP_NEWEST_DELETE) {
-							removeRecording(name);
-						}
-						if (elemLoop >= 0) {
-							playerData.removeAudio(elemLoop);
-							AudioPersistence.deleteIterationAudio(playerData.getName(), elemLoop);
-						}
-					}
-				} catch (NumberFormatException e) {
+				int elemLoop = TimeLoopExtension.getIteration(name);
+				if (elemLoop == -1 || elemLoop > entriesToRemove) {
 					toKeep.add(element);
+				} else if (maxLoopsType == MaxLoopsTypes.KEEP_NEWEST_DELETE) {
+					removeRecording(name);
 				}
 			}
 
