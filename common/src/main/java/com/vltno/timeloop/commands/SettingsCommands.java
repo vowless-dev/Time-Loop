@@ -16,8 +16,6 @@ import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.function.Consumer;
 
 public class SettingsCommands {
@@ -98,7 +96,7 @@ public class SettingsCommands {
             switch (skinType) {
                 default -> {
                     newNameArg.then(Commands.literal(commandName)
-                            .then(Commands.argument("newSkin", StringArgument.string())
+                            .then(Commands.argument("newSkin", StringArgument.greedyString())
                                     .executes(context -> modifyPlayer(context, skinType))));
                 }
                 case FILE -> {
@@ -251,36 +249,30 @@ public class SettingsCommands {
             rawSkinValue = newName;
         }
 
+        rawSkinValue = rawSkinValue.replace("\"", "");
         finalSkin.value = rawSkinValue;
+        finalSkin.skinType = skinType;
 
-        try {
-            String testUrl = rawSkinValue.contains("https://") ? rawSkinValue : "https://" + rawSkinValue;
-
-            URI uri = new URI(testUrl);
-            String host = uri.getHost();
-
-            if (host.equals("mineskin.org") || host.equals("minesk.in")) {
-                finalSkin.value = testUrl.replaceFirst("^[a-zA-Z]+://", "");
-                finalSkin.skinType = SkinTypes.MINESKIN;
-                LoopCommands.LOOP_COMMANDS_LOGGER.info("Detected MineSkin URL {}", finalSkin.value);
-            } else {
-                // skins are images, but "list/name" is a text file with skins to choose from randomly
-                String skinName = rawSkinValue.replaceFirst("\\.(png|txt)$", "");
-                String extension = skinName.startsWith("list/") ? ".txt" : ".png";
-                File skinFile = TimeLoop.worldFolder.resolve("mocap_files").resolve("skins").resolve(skinName + extension).toFile();
-
-                if (skinFile.isFile()) {
-                    LoopCommands.LOOP_COMMANDS_LOGGER.info("Detected skin at {}", skinFile.getPath());
-                    finalSkin.value = skinName;
-                    finalSkin.skinType = SkinTypes.FILE;
-                } else {
-                    source.sendFailure(Component.literal("Skin '" + rawSkinValue + "' is not a valid MineSkin URL or skin file."));
+        switch (skinType) {
+            case MINESKIN -> {
+                finalSkin.value = rawSkinValue.replaceFirst("^https?://", "");
+                if (!finalSkin.value.startsWith("minesk.in/") && !finalSkin.value.startsWith("mineskin.org/")) {
+                    source.sendFailure(Component.literal("'" + rawSkinValue + "' is not a valid MineSkin URL."));
                     return 0;
                 }
             }
-        } catch (URISyntaxException | NullPointerException e) {
-            // Not a URL - treat as player name skin (default)
-            LoopCommands.LOOP_COMMANDS_LOGGER.debug("Skin input '{}' is not a URL, using as player name", rawSkinValue);
+            case FILE -> {
+                // skins are images, but "list/name" is a text file with skins to choose from randomly
+                finalSkin.value = rawSkinValue.replaceFirst("\\.(png|txt)$", "");
+                String extension = finalSkin.value.startsWith("list/") ? ".txt" : ".png";
+                File skinFile = TimeLoop.worldFolder.resolve("mocap_files").resolve("skins").resolve(finalSkin.value + extension).toFile();
+
+                if (!skinFile.isFile()) {
+                    source.sendFailure(Component.literal("Skin file '" + rawSkinValue + "' not found. Put it in mocap_files/skins in the world folder."));
+                    return 0;
+                }
+            }
+            default -> {}
         }
 
         TimeLoop.modifyPlayerAttributes(targetPlayer, newName, finalSkin);
