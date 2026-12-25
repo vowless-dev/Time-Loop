@@ -30,7 +30,7 @@ neoForge {
 dependencies {
     implementation project(path: ':common', configuration: 'namedElements')
     api project(":common")
-    implementation files("../libs/Mocap-NEOFORGE-${minecraft_version}-${mod_mocap_version}.jar")
+    implementation files("../libs/MocapPlus-NEOFORGE-${minecraft_version}-${mod_mocap_version}.jar")
 
     runtimeOnly "maven.modrinth:simple-voice-chat:neoforge-${minecraft_version}-${voicechat_version}"
 }
