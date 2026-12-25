@@ -1,7 +1,6 @@
 package com.vltno.timeloop.events;
 
 import com.vltno.timeloop.TimeLoop;
-import com.vltno.timeloop.compat.VoicechatCompat;
 
 public class TickEvent {
     public static void onEndServerTick() {
@@ -16,11 +15,8 @@ public class TickEvent {
 
         if (!TimeLoop.isLooping) return;
 
-        // tickCounter and voice tick must ALWAYS increment, regardless of loop type.
-        // Voice recording stamps frames with tickCounter, and voice playback uses it
-        // to schedule speech regions. SLEEP/DEATH modes still need both.
+        // has to be incremented regardless of the loop type
         TimeLoop.tickCounter++;
-        VoicechatCompat.onTick();
 
         // Loop-type-specific iteration triggers
         switch (TimeLoop.loopType) {

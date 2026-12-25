@@ -45,3 +45,5 @@ replay_*.log
 
 /.env
 .env
+# Motion Capture jars, see README
+libs/
