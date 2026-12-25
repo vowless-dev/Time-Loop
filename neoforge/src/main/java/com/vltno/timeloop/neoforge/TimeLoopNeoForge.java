@@ -1,6 +1,7 @@
 package com.vltno.timeloop.neoforge;
 
 import com.vltno.timeloop.commands.LoopCommands;
+import com.vltno.timeloop.MocapCheck;
 import com.vltno.timeloop.TimeLoop;
 import com.vltno.timeloop.neoforge.events.*;
 import net.minecraft.server.MinecraftServer;
@@ -8,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
@@ -17,8 +19,11 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.Optional;
 
 
 @Mod("timeloop")
@@ -28,6 +33,12 @@ public class TimeLoopNeoForge {
 
     public TimeLoopNeoForge(IEventBus modEventBus) {
         LOOP_LOGGER.info("Initializing TimeLoop mod (NeoForge)");
+
+        if (isMocapMissing()) {
+            LOOP_LOGGER.error("{} {}", MocapCheck.getMessage(), MocapCheck.DOWNLOAD_URL);
+            NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, event -> MocapCheck.registerCommands(event.getDispatcher()));
+            return;
+        }
 
         ModList modList = ModList.get();
         TimeLoop.voiceChatLoaded = modList.isLoaded("voicechat");
@@ -42,6 +53,14 @@ public class TimeLoopNeoForge {
         NeoForge.EVENT_BUS.register(this);
 
         LOOP_LOGGER.info("TimeLoop mod initialized successfully (NeoForge)");
+    }
+
+    public static boolean isMocapMissing() {
+        Optional<? extends ModContainer> mocap = ModList.get().getModContainerById("mocap");
+        if (mocap.isEmpty()) return true;
+
+        MocapCheck.hasOriginalMocap = mocap.get().getModInfo().getVersion().compareTo(new DefaultArtifactVersion(MocapCheck.REQUIRED_VERSION)) < 0;
+        return MocapCheck.hasOriginalMocap;
     }
 
     // Command registration handler

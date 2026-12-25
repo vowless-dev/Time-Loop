@@ -27,6 +27,10 @@ jobs:
           distribution: 'microsoft'
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
+      - name: download Mocap Plus
+        run: gh release download v1.5.0 -R vowless-dev/mc-mocap-mod -p "MocapPlus-*-1.21.11-1.5.0.jar" -D libs
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: build
         run: ./gradlew build
       - name: capture build artifacts
