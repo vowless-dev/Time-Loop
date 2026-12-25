@@ -6,11 +6,13 @@ import net.minecraft.world.BossEvent.BossBarOverlay;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
 
+import java.util.UUID;
+
 public class LoopBossBar {
     private final ServerBossEvent bossBar;
 
     public LoopBossBar() {
-        bossBar = new ServerBossEvent(Component.literal("TimeLoop"), BossBarColor.YELLOW, BossBarOverlay.PROGRESS);
+        bossBar = new ServerBossEvent(UUID.randomUUID(), Component.literal("TimeLoop"), BossBarColor.YELLOW, BossBarOverlay.PROGRESS);
     }
 
     public void visible(boolean bool) {

@@ -22,27 +22,14 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 modId="minecraft"
 type="required"
-versionRange="${minecraft_version}"
+versionRange="${minecraft_range_neoforge}"
 ordering="NONE"
 side="BOTH"
 
+# checked by the mod itself, so it can show a message with a download link
 [[dependencies.${mod_id}]]
 modId="mocap"
-type="required"
-versionRange="[${mod_mocap_version},)"
-ordering="NONE"
-side="BOTH"
-
-[[dependencies.${mod_id}]]
-modId="voicechat_api"
 type="optional"
-versionRange="[${voicechat_version},)"
-ordering="AFTER"
-side="BOTH"
-
-[[dependencies.${mod_id}]]
-modId="vcinteraction"
-type="optional"
-versionRange="[${voicechat_interaction_version},)"
+versionRange="*"
 ordering="AFTER"
 side="BOTH"
