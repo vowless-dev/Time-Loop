@@ -1,6 +1,6 @@
 package com.vltno.timeloop.commands;
 
-import com.mojang.brigadier.arguments.BoolArgumentType;
+import net.minecraft.commands.arguments.BooleanArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.vltno.timeloop.types.LoopTypes;
@@ -36,7 +36,7 @@ public class TogglesCommands {
 
     private static int trackTimeOfDay(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        boolean newTrackTimeOfDay = BoolArgumentType.getBool(context, "value");
+        boolean newTrackTimeOfDay = BooleanArgument.getBool(context, "value");
         TimeLoop.trackTimeOfDay = newTrackTimeOfDay;
         TimeLoop.config.trackTimeOfDay = newTrackTimeOfDay;
         TimeLoop.config.save();
@@ -48,7 +48,7 @@ public class TogglesCommands {
 
     private static int trackItems(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        boolean newTrackItems = BoolArgumentType.getBool(context, "value");
+        boolean newTrackItems = BooleanArgument.getBool(context, "value");
         TimeLoop.trackItems = newTrackItems;
         TimeLoop.config.trackItems = newTrackItems;
         TimeLoop.config.save();
@@ -62,7 +62,7 @@ public class TogglesCommands {
 
     private static int trackInventory(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        boolean newTrackInventory = BoolArgumentType.getBool(context, "value");
+        boolean newTrackInventory = BooleanArgument.getBool(context, "value");
         TimeLoop.trackInventory = newTrackInventory;
         TimeLoop.config.trackInventory = newTrackInventory;
         TimeLoop.config.save();
@@ -89,7 +89,7 @@ public class TogglesCommands {
 
     private static int displayTimeInTicks(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        boolean newDisplayTimeInTicks = BoolArgumentType.getBool(context, "value");
+        boolean newDisplayTimeInTicks = BooleanArgument.getBool(context, "value");
         TimeLoop.displayTimeInTicks = newDisplayTimeInTicks;
         TimeLoop.config.displayTimeInTicks = newDisplayTimeInTicks;
         TimeLoop.config.save();
@@ -101,7 +101,7 @@ public class TogglesCommands {
 
     private static int showLoopInfo(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        boolean newShowLoopInfo = BoolArgumentType.getBool(context, "value");
+        boolean newShowLoopInfo = BooleanArgument.getBool(context, "value");
         TimeLoop.showLoopInfo = newShowLoopInfo;
         TimeLoop.config.showLoopInfo = newShowLoopInfo;
         TimeLoop.config.save();
@@ -121,7 +121,7 @@ public class TogglesCommands {
 
     private static int trackChat(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        boolean newTrackChat = BoolArgumentType.getBool(context, "value");
+        boolean newTrackChat = BooleanArgument.getBool(context, "value");
         TimeLoop.trackChat = newTrackChat;
         TimeLoop.config.trackChat = newTrackChat;
         TimeLoop.config.save();
@@ -137,7 +137,7 @@ public class TogglesCommands {
 
     private static int hurtLoopedPlayers(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        boolean newHurtLoopedPlayers = BoolArgumentType.getBool(context, "value");
+        boolean newHurtLoopedPlayers = BooleanArgument.getBool(context, "value");
         TimeLoop.hurtLoopedPlayers = newHurtLoopedPlayers;
         TimeLoop.config.hurtLoopedPlayers = newHurtLoopedPlayers;
         TimeLoop.config.save();

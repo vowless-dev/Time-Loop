@@ -1,17 +1,18 @@
 package com.vltno.timeloop.commands;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.BoolArgumentType;
+import net.minecraft.commands.arguments.BooleanArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.vltno.timeloop.PlayerData;
 import com.vltno.timeloop.TimeLoop;
 import com.vltno.timeloop.types.TypeInterface;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 
@@ -22,7 +23,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
@@ -76,18 +80,29 @@ public class CommandUtils {
         return sb.toString();
     }
 
+    // plain lambdas aren't accepted by the game since 26.4
+    public static SuggestionProvider<CommandSourceStack> suggestions(Function<SuggestionsBuilder, CompletableFuture<Suggestions>> suggestions) {
+        return SuggestionProviders.serverOnly((server, context, builder) -> suggestions.apply(builder));
+    }
+
+    private static CompletableFuture<Suggestions> suggest(Stream<String> values, SuggestionsBuilder builder) {
+        String remaining = builder.getRemainingLowerCase();
+        values.filter(value -> value.toLowerCase(Locale.ROOT).startsWith(remaining)).forEach(builder::suggest);
+        return builder.buildFuture();
+    }
+
     public static <T extends Enum<T>> CompletableFuture<Suggestions> EnumSuggestion(SuggestionsBuilder builder, Class<T> enumClass) {
-        return SharedSuggestionProvider.suggest(Arrays.stream(enumClass.getEnumConstants()).filter(e -> e instanceof TypeInterface).map(e -> ((TypeInterface) e).getCommandName()), builder);
+        return suggest(Arrays.stream(enumClass.getEnumConstants()).filter(e -> e instanceof TypeInterface).map(e -> ((TypeInterface) e).getCommandName()), builder);
     }
 
     public static CompletableFuture<Suggestions> PlayerSuggestion(SuggestionsBuilder builder) {
-        return SharedSuggestionProvider.suggest(TimeLoop.loopSceneManager.getRecordingPlayers().stream().filter(PlayerData::getActive).map(PlayerData::getName), builder);
+        return suggest(TimeLoop.loopSceneManager.getRecordingPlayers().stream().filter(PlayerData::getActive).map(PlayerData::getName), builder);
     }
 
     public static CompletableFuture<Suggestions> FileSuggestion(SuggestionsBuilder builder, Path path, boolean includeExtension) {
         try {
-            return SharedSuggestionProvider.suggest(Files.walk(path).toList().stream().filter(p -> p.toFile().isFile()).map(p -> {
-                String filepath = Arrays.stream(p.toString().replace("\\", "/").split(path.toString().replace("\\", "/") + "/")).toList().getLast().replace("\\", "/");
+            return suggest(Files.walk(path).toList().stream().filter(p -> p.toFile().isFile()).map(p -> {
+                String filepath = path.relativize(p).toString().replace("\\", "/");
 
                 return (includeExtension) ? filepath : filepath.substring(0, filepath.lastIndexOf("."));
             }), builder);
@@ -153,7 +168,7 @@ public class CommandUtils {
                     context.getSource().sendSuccess(() -> Component.literal(finalName + " is set to: " + getter.get()), false);
                     return 1;
                 })
-                .then(Commands.argument("value", BoolArgumentType.bool())
+                .then(Commands.argument("value", BooleanArgument.bool())
                         .executes(command));
     }
 }

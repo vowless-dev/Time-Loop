@@ -1,8 +1,8 @@
 package com.vltno.timeloop.commands;
 
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.vltno.timeloop.*;
@@ -40,15 +40,15 @@ public class SettingsCommands {
             switch (loopType) {
                 case DURATION -> {
                     loopTypeNode.then(Commands.literal(commandName)
-                        .then(Commands.argument(commandName, StringArgumentType.word())
-                                .suggests(CommandUtils::TimeSuggestion)
+                        .then(Commands.argument(commandName, StringArgument.word())
+                                .suggests(CommandUtils.suggestions(builder -> CommandUtils.TimeSuggestion(null, builder)))
                                 .executes(context -> loopTypeDuration(context, loopType, commandName))));
                 }
 
                 case TIME_OF_DAY -> {
                     String argumentName = commandName.split("_")[0];
                     loopTypeNode.then(Commands.literal(commandName)
-                        .then(Commands.argument(argumentName, IntegerArgumentType.integer(0, 24000))
+                        .then(Commands.argument(argumentName, IntegerArgument.integer(0, 24000))
                                 .executes(context -> loopType(context, loopType, argumentName, (newTime) -> {
                                     TimeLoop.timeSetting = newTime;
                                     TimeLoop.config.timeSetting = newTime;
@@ -79,7 +79,7 @@ public class SettingsCommands {
             switch (maxLoopsType) {
                 case DISABLED -> maxLoopsNode.then(Commands.literal(commandName).executes(context -> maxLoops(context, maxLoopsType)));
                 default -> maxLoopsNode.then(Commands.literal(commandName)
-                        .then(Commands.argument("value", IntegerArgumentType.integer(1))
+                        .then(Commands.argument("value", IntegerArgument.integer(1))
                             .executes(context -> maxLoops(context, maxLoopsType))));
             }
         }
@@ -88,10 +88,10 @@ public class SettingsCommands {
         //endregion
 
         //region modifyPlayer
-        var targetPlayerArg = Commands.argument("targetPlayer", StringArgumentType.string())
-                .suggests((context, builder) -> CommandUtils.PlayerSuggestion(builder));
+        var targetPlayerArg = Commands.argument("targetPlayer", StringArgument.string())
+                .suggests(CommandUtils.suggestions(CommandUtils::PlayerSuggestion));
 
-        var newNameArg = Commands.argument("newName", StringArgumentType.string())
+        var newNameArg = Commands.argument("newName", StringArgument.string())
                 .executes(context -> modifyPlayer(context, SkinTypes.NAME));
 
         for (SkinTypes skinType : SkinTypes.values()) {
@@ -100,13 +100,13 @@ public class SettingsCommands {
             switch (skinType) {
                 default -> {
                     newNameArg.then(Commands.literal(commandName)
-                            .then(Commands.argument("newSkin", StringArgumentType.string())
+                            .then(Commands.argument("newSkin", StringArgument.string())
                                     .executes(context -> modifyPlayer(context, skinType))));
                 }
                 case FILE -> {
                     newNameArg.then(Commands.literal(commandName)
-                            .then(Commands.argument("newSkin", StringArgumentType.greedyString())
-                                    .suggests(CommandUtils::SkinSuggestion)
+                            .then(Commands.argument("newSkin", StringArgument.greedyString())
+                                    .suggests(CommandUtils.suggestions(builder -> CommandUtils.SkinSuggestion(null, builder)))
                                     .executes(context -> modifyPlayer(context, skinType))));
                 }
             }
@@ -124,8 +124,8 @@ public class SettingsCommands {
                     context.getSource().sendSuccess(() -> Component.literal("Rewind type is set to: " + TimeLoop.rewindType), false);
                     return 1;
                 })
-                .then(Commands.argument("rewindType", StringArgumentType.word())
-                        .suggests((context, builder) -> CommandUtils.EnumSuggestion(builder, RewindTypes.class))
+                .then(Commands.argument("rewindType", StringArgument.word())
+                        .suggests(CommandUtils.suggestions(builder -> CommandUtils.EnumSuggestion(builder, RewindTypes.class)))
                         .executes(SettingsCommands::rewindType)));
         
         //region voice
@@ -153,7 +153,7 @@ public class SettingsCommands {
     }
 
     private static int loopTypeDuration(CommandContext<CommandSourceStack> context, LoopTypes loopType, String argumentName) {
-        String durationStr = StringArgumentType.getString(context, argumentName);
+        String durationStr = StringArgument.getString(context, argumentName);
         int newTicks;
         try {
             newTicks = CommandUtils.parseDurationToTicks(durationStr);
@@ -188,7 +188,7 @@ public class SettingsCommands {
 
         if (argumentName != null && setter != null) {
             try {
-                int value = IntegerArgumentType.getInteger(context, argumentName);
+                int value = IntegerArgument.getInteger(context, argumentName);
 
                 setter.accept(value);
 
@@ -211,7 +211,7 @@ public class SettingsCommands {
             TimeLoop.maxLoops = 0;
             TimeLoop.config.maxLoops = 0;
         } else {
-            int maxLoops = IntegerArgumentType.getInteger(context, "value");
+            int maxLoops = IntegerArgument.getInteger(context, "value");
 
             TimeLoop.maxLoops = maxLoops;
             TimeLoop.config.maxLoops = maxLoops;
@@ -230,7 +230,7 @@ public class SettingsCommands {
 
     private static int modifyPlayer(CommandContext<CommandSourceStack> context, SkinTypes skinType) {
         CommandSourceStack source = context.getSource();
-        String targetPlayer = StringArgumentType.getString(context, "targetPlayer");
+        String targetPlayer = StringArgument.getString(context, "targetPlayer");
 
         // Validate the target player exists in the loop
         PlayerData targetData = TimeLoop.loopSceneManager.getRecordingPlayer(targetPlayer);
@@ -239,7 +239,7 @@ public class SettingsCommands {
             return 0;
         }
 
-        String newName = StringArgumentType.getString(context, "newName").replace(" ", "").toLowerCase();
+        String newName = StringArgument.getString(context, "newName").replace(" ", "").toLowerCase();
         if (newName.isEmpty()) {
             source.sendFailure(Component.literal("Player name cannot be empty."));
             return 0;
@@ -248,7 +248,7 @@ public class SettingsCommands {
         Skin finalSkin = new Skin();
         String rawSkinValue;
         try {
-            rawSkinValue = StringArgumentType.getString(context, "newSkin").replace(" ", "").toLowerCase();
+            rawSkinValue = StringArgument.getString(context, "newSkin").replace(" ", "").toLowerCase();
         } catch (Exception e) {
             rawSkinValue = newName;
         }
@@ -272,7 +272,7 @@ public class SettingsCommands {
                 for (String filetype : filetypes) {
                     String filename;
                     String finalRawSkinValue = rawSkinValue;
-                    if (!Arrays.stream(filetypes).anyMatch(f -> Objects.equals(f, finalRawSkinValue))) {
+                    if (Arrays.stream(filetypes).noneMatch(finalRawSkinValue::endsWith)) {
                         filename = rawSkinValue + filetype;
                     } else {
                         filename = rawSkinValue;
@@ -323,7 +323,7 @@ public class SettingsCommands {
                             "Track voice is set to: " + TimeLoop.trackVoice), false);
                     return 1;
                 })
-                .then(Commands.argument("value", BoolArgumentType.bool())
+                .then(Commands.argument("value", BooleanArgument.bool())
                         .executes(SettingsCommands::trackVoice)));
 
         // togglePlayerVoiceIcon - always available when SVC is loaded
@@ -333,7 +333,7 @@ public class SettingsCommands {
                             "Player voice icon is set to: " + TimeLoop.showPlayerVoiceIcon), false);
                     return 1;
                 })
-                .then(Commands.argument("value", BoolArgumentType.bool())
+                .then(Commands.argument("value", BooleanArgument.bool())
                         .executes(SettingsCommands::togglePlayerVoiceIcon)));
 
         // voiceInteraction toggle - requires voicechat-interaction
@@ -344,7 +344,7 @@ public class SettingsCommands {
                                 "Voice interaction is set to: " + TimeLoop.voiceInteractionEnabled), false);
                         return 1;
                     })
-                    .then(Commands.argument("value", BoolArgumentType.bool())
+                    .then(Commands.argument("value", BooleanArgument.bool())
                             .executes(SettingsCommands::voiceInteraction)));
         }
 
@@ -353,7 +353,7 @@ public class SettingsCommands {
 
     private static int trackVoice(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        boolean newValue = BoolArgumentType.getBool(context, "value");
+        boolean newValue = BooleanArgument.getBool(context, "value");
         TimeLoop.trackVoice = newValue;
         TimeLoop.config.trackVoice = newValue;
         TimeLoop.updateVoiceSettings();
@@ -366,7 +366,7 @@ public class SettingsCommands {
 
     private static int togglePlayerVoiceIcon(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        boolean newValue = BoolArgumentType.getBool(context, "value");
+        boolean newValue = BooleanArgument.getBool(context, "value");
         TimeLoop.showPlayerVoiceIcon = newValue;
         TimeLoop.config.showPlayerVoiceIcon = newValue;
         TimeLoop.updateVoiceSettings();
@@ -379,7 +379,7 @@ public class SettingsCommands {
 
     private static int voiceInteraction(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        boolean newValue = BoolArgumentType.getBool(context, "value");
+        boolean newValue = BooleanArgument.getBool(context, "value");
         TimeLoop.voiceInteractionEnabled = newValue;
         TimeLoop.config.voiceInteractionEnabled = newValue;
         TimeLoop.updateVoiceSettings();
@@ -392,7 +392,7 @@ public class SettingsCommands {
 
     private static int rewindType(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        String rewindTypeStr = StringArgumentType.getString(context, "rewindType");
+        String rewindTypeStr = StringArgument.getString(context, "rewindType");
         try {
             RewindTypes newRewindType = RewindTypes.valueOf(rewindTypeStr.toUpperCase());
 
