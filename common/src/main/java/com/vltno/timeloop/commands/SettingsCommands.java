@@ -356,6 +356,7 @@ public class SettingsCommands {
         boolean newValue = BoolArgumentType.getBool(context, "value");
         TimeLoop.trackVoice = newValue;
         TimeLoop.config.trackVoice = newValue;
+        TimeLoop.updateVoiceSettings();
         TimeLoop.config.save();
 
         source.sendSuccess(() -> Component.literal("Track voice is set to: " + newValue), true);
@@ -368,6 +369,7 @@ public class SettingsCommands {
         boolean newValue = BoolArgumentType.getBool(context, "value");
         TimeLoop.showPlayerVoiceIcon = newValue;
         TimeLoop.config.showPlayerVoiceIcon = newValue;
+        TimeLoop.updateVoiceSettings();
         TimeLoop.config.save();
 
         source.sendSuccess(() -> Component.literal("Player voice icon is set to: " + newValue), true);
@@ -380,6 +382,7 @@ public class SettingsCommands {
         boolean newValue = BoolArgumentType.getBool(context, "value");
         TimeLoop.voiceInteractionEnabled = newValue;
         TimeLoop.config.voiceInteractionEnabled = newValue;
+        TimeLoop.updateVoiceSettings();
         TimeLoop.config.save();
 
         source.sendSuccess(() -> Component.literal("Voice interaction is set to: " + newValue), true);

@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class TimeLoopConfig {
+    public static final float DEFAULT_VOICE_DISTANCE = 48.0f;
 
     /* ------------- Loop state ------------- */
 
@@ -48,7 +49,7 @@ public class TimeLoopConfig {
     public boolean voiceInteractionEnabled = true;
     public int voiceInteractionThresholdDb = -50; // dB; range -127 to 0
     public int voiceInteractionCooldownTicks = 20; // 1 second between game events per entity
-    public float voiceAudioDistance = 48.0f; // SVC audio channel distance in blocks
+    public float voiceAudioDistance = DEFAULT_VOICE_DISTANCE; // Range of voices in blocks, by default the same as in Simple Voice Chat
     public boolean showPlayerVoiceIcon = true; // Show SVC speaker icon above looped player entities
     public boolean trackVoice = true; // Record voice chat audio during the loop
 
@@ -96,7 +97,7 @@ public class TimeLoopConfig {
         }
 
         // Initialize transient fields on every PlayerData that Gson deserialized.
-        // Gson bypasses constructors, so transient fields (audio maps, activeSegment,
+        // Gson bypasses constructors, so transient fields (activeSegment,
         // tempOffsets, etc.) would be null/0 without this.
         config.recordingPlayers.values().forEach(PlayerData::initTransients);
 
@@ -122,7 +123,7 @@ public class TimeLoopConfig {
         }
         if (config.voiceAudioDistance < 1.0f) {
             TimeLoop.LOOP_LOGGER.warn("voiceAudioDistance was {} - resetting to default 48", config.voiceAudioDistance);
-            config.voiceAudioDistance = 48.0f;
+            config.voiceAudioDistance = DEFAULT_VOICE_DISTANCE;
         }
 
         config.save();

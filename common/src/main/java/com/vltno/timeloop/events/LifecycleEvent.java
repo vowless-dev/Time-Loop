@@ -2,12 +2,11 @@ package com.vltno.timeloop.events;
 
 import com.vltno.timeloop.LoopSceneManager;
 import com.vltno.timeloop.TimeLoopConfig;
-import com.vltno.timeloop.compat.VoicechatInteractionCompat;
-import com.vltno.timeloop.compat.VoicechatCompat;
+import com.vltno.timeloop.compat.OldVoiceConverter;
+import com.vltno.timeloop.compat.TimeLoopExtension;
 import net.minecraft.server.MinecraftServer;
 import com.vltno.timeloop.TimeLoop;
 import net.minecraft.world.level.storage.LevelResource;
-import net.mt1006.mocap.api.impl.controller.MocapControllerImpl;
 import net.mt1006.mocap.api.v1.MocapAPI;
 import net.mt1006.mocap.api.v1.controller.MocapController;
 import net.mt1006.mocap.api.v1.io.CommandOutput;
@@ -64,10 +63,7 @@ public class LifecycleEvent {
         
         // Create the mocap API controller (must happen after MocapMod has initialized)
         MocapAPI.executeAfterInit(() -> {
-            // Workaround: MocapAPI.createController() has an inverted condition bug
-            // (checks `if (Files.checkIfProperName(...))` instead of `if (!Files.checkIfProperName(...))`)
-            // so it rejects ALL valid names. Instantiate the impl class directly.
-            TimeLoop.mocapController = new MocapControllerImpl(server, "timeloop");
+            TimeLoop.mocapController = MocapAPI.createController(server, TimeLoopExtension.ID);
             if (TimeLoop.mocapController == null) {
                 TimeLoop.LOOP_LOGGER.error("Failed to create MocapController!");
                 return;
@@ -91,6 +87,8 @@ public class LifecycleEvent {
             // updateEntitiesToTrack sets both the entity list AND the tracking distance
             TimeLoop.updateEntitiesToTrack(TimeLoop.trackItems);
 
+            TimeLoop.updateVoiceSettings();
+
             // Ensure player scene files exist
             try {
                 TimeLoop.loopSceneManager.forEachPlayerSceneName(sceneName -> {
@@ -100,15 +98,9 @@ public class LifecycleEvent {
                 TimeLoop.LOOP_LOGGER.error("Failed to create player scenes: {}", e.getMessage(), e);
             }
 
+            OldVoiceConverter.convertAll(TimeLoop.worldFolder, TimeLoop.loopSceneManager);
             TimeLoop.LOOP_LOGGER.info("Mocap API controller initialized");
         });
-
-        // Resolve the vcinteraction game event from the registry (if vcinteraction is installed).
-        // This must happen after registries are frozen (i.e. during server start, not mod init).
-        VoicechatInteractionCompat.resolveGameEvent();
-
-        // Load saved voice audio from disk (async, populates PlayerData audio maps)
-        VoicechatCompat.loadAudio();
     }
 
     public static void onServerStopping()
@@ -119,7 +111,7 @@ public class LifecycleEvent {
             int savedTicksLeft = TimeLoop.ticksLeft;
             int savedIteration = TimeLoop.loopIteration;
 
-            // stopLoop() saves recordings + voice audio, resets counters
+            // stopLoop() saves recordings, resets counters
             TimeLoop.stopLoop();
 
             // Restore the state so the loop resumes where it left off on next server start
@@ -138,11 +130,5 @@ public class LifecycleEvent {
                 TimeLoop.config.save();
             }
         }
-
-        // Clean up voice interaction cooldowns
-        VoicechatInteractionCompat.clearCooldowns();
-
-        // Shut down voice chat thread pools and persistence
-        VoicechatCompat.shutdown();
     }
 }

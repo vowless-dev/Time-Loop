@@ -3,7 +3,6 @@ package com.vltno.timeloop.events;
 import com.vltno.timeloop.PlayerData;
 import com.vltno.timeloop.types.LoopTypes;
 import com.vltno.timeloop.TimeLoop;
-import com.vltno.timeloop.compat.VoicechatCompat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -102,7 +101,7 @@ public class PlayConnectionEvent {
                 }
 
                 // If playback hasn't been started yet this iteration (e.g. server restart
-                // mid-loop, or singleplayer rejoin), start mocap + voice for ALL players now.
+                // mid-loop, or singleplayer rejoin), start mocap for ALL players now.
                 if (!TimeLoop.playbackStartedThisIteration && TimeLoop.loopIteration > 0) {
                     TimeLoop.LOOP_LOGGER.info("First player join mid-loop - starting playback for all players");
                     TimeLoop.startPlaybackForAllPlayers();
@@ -123,15 +122,11 @@ public class PlayConnectionEvent {
         PlayerData playerData = TimeLoop.loopSceneManager.getRecordingPlayer(playerName);
 
         if (TimeLoop.isLooping && playerData != null && playerData.getActive()) {
-            // Save ONLY this player's voice audio and mocap recording - not everyone's.
+            // Save ONLY this player's mocap recording - not everyone's.
             // Must happen BEFORE marking inactive so the save includes this player.
-            VoicechatCompat.savePlayerAudio(playerData);
             TimeLoop.saveRecordingForPlayer(playerData);
             TimeLoop.loopSceneManager.saveRecordingPlayers();
         }
-
-        // Stop voice playback for the disconnecting player
-        VoicechatCompat.stopPlayback(playerName);
 
         if (playerData != null) {
             playerData.setActive(false);
