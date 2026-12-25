@@ -26,12 +26,12 @@ public class TickEvent {
                     TimeLoop.config.startTimeOfDay = 0;
                 }
 
-                long time = (TimeLoop.serverLevel.getDayTime() > 24000
-                        ? TimeLoop.serverLevel.getDayTime() % 24000
-                        : TimeLoop.serverLevel.getDayTime());
+                long time = (TimeLoop.getDayTime() > 24000
+                        ? TimeLoop.getDayTime() % 24000
+                        : TimeLoop.getDayTime());
 
                 long timeLeft = (time > TimeLoop.timeSetting)
-                        ? Math.abs(TimeLoop.serverLevel.getDayTime() - (2 * TimeLoop.timeSetting))
+                        ? Math.abs(TimeLoop.getDayTime() - (2 * TimeLoop.timeSetting))
                         : Math.abs(time - TimeLoop.timeSetting);
 
                 TimeLoop.updateInfoBar((int) TimeLoop.timeSetting, (int) timeLeft);

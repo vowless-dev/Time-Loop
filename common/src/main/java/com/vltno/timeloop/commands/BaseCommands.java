@@ -40,7 +40,7 @@ public class BaseCommands {
                 source.sendFailure(Component.literal("Error: Server world not available yet."));
                 return 0;
             }
-            TimeLoop.startTimeOfDay = TimeLoop.serverLevel.getDayTime();
+            TimeLoop.startTimeOfDay = TimeLoop.getDayTime();
             TimeLoop.config.startTimeOfDay = TimeLoop.startTimeOfDay;
             TimeLoop.startLoop();
             

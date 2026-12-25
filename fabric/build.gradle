@@ -1,10 +1,9 @@
 plugins {
-    id "net.fabricmc.fabric-loom-remap" version "${fabric_loom_version}"
+    id "net.fabricmc.fabric-loom" version "${fabric_loom_version}"
     id "java"
 }
 
 repositories {
-    maven { url = "https://maven.parchmentmc.org" }
     maven { url = "https://maven.fabricmc.net/" }
     maven { url = "https://api.modrinth.com/maven" }
 }
@@ -19,21 +18,16 @@ loom {
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     
-    mappings loom.layered {
-        officialMojangMappings()
-        parchment("org.parchmentmc.data:parchment-${parchment_minecraft_version}:${parchment_version}@zip")
-    }
-
-    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 
     // version with voice chat support, https://github.com/vowless-dev/mc-mocap-mod
-    modImplementation files("../libs/MocapPlus-FABRIC-${minecraft_version}-${mod_mocap_version}.jar")
+    implementation files("../libs/MocapPlus-FABRIC-${minecraft_version}-${mod_mocap_version}.jar")
 
-    modRuntimeOnly "maven.modrinth:simple-voice-chat:fabric-${minecraft_version}-${voicechat_version}"
+    runtimeOnly "maven.modrinth:simple-voice-chat:fabric-${voicechat_version}+${minecraft_version}"
 
     
-    implementation project(path: ':common', configuration: 'namedElements')
+    implementation project(":common")
 }
 
 jar {
