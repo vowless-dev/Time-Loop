@@ -87,7 +87,7 @@ public class CommandUtils {
     public static CompletableFuture<Suggestions> FileSuggestion(SuggestionsBuilder builder, Path path, boolean includeExtension) {
         try {
             return SharedSuggestionProvider.suggest(Files.walk(path).toList().stream().filter(p -> p.toFile().isFile()).map(p -> {
-                String filepath = Arrays.stream(p.toString().replace("\\", "/").split(path.toString().replace("\\", "/") + "/")).toList().getLast().replace("\\", "/");
+                String filepath = path.relativize(p).toString().replace("\\", "/");
 
                 return (includeExtension) ? filepath : filepath.substring(0, filepath.lastIndexOf("."));
             }), builder);
