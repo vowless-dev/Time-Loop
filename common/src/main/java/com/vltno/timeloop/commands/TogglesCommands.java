@@ -31,6 +31,12 @@ public class TogglesCommands {
 
         togglesNode.then(CommandUtils.toggleCommand(() -> TimeLoop.hurtLoopedPlayers, "hurtLoopedPlayers", TogglesCommands::hurtLoopedPlayers));
 
+        togglesNode.then(CommandUtils.toggleCommand(() -> TimeLoop.trackBlocks, "trackBlocks", TogglesCommands::trackBlocks));
+
+        togglesNode.then(CommandUtils.toggleCommand(() -> TimeLoop.waitForAllDeaths, "waitForAllDeaths", TogglesCommands::waitForAllDeaths));
+
+        togglesNode.then(CommandUtils.toggleCommand(() -> TimeLoop.showLoopNumbers, "showLoopNumbers", TogglesCommands::showLoopNumbers));
+
         settingsCommandBuilder.then(togglesNode);
     }
 
@@ -144,11 +150,52 @@ public class TogglesCommands {
 
         if (TimeLoop.mocapController != null) {
             TimeLoop.mocapController.setSetting("invulnerable_playback", String.valueOf(!newHurtLoopedPlayers));
+            TimeLoop.mocapController.setSetting("hurt_by_players", String.valueOf(newHurtLoopedPlayers));
             TimeLoop.mocapController.setSetting("use_creative_game_mode", String.valueOf(!newHurtLoopedPlayers));
         }
 
         source.sendSuccess(() -> Component.literal("Hurt looped players is set to: " + newHurtLoopedPlayers), true);
         LoopCommands.LOOP_COMMANDS_LOGGER.info("Hurt looped players set to {}", newHurtLoopedPlayers);
+        return 1;
+    }
+
+    private static int trackBlocks(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        boolean newTrackBlocks = BooleanArgument.getBool(context, "value");
+        TimeLoop.trackBlocks = newTrackBlocks;
+        TimeLoop.config.trackBlocks = newTrackBlocks;
+        TimeLoop.config.save();
+
+        if (TimeLoop.mocapController != null) {
+            TimeLoop.mocapController.setSetting("block_actions_playback", String.valueOf(newTrackBlocks));
+        }
+
+        source.sendSuccess(() -> Component.literal("Track blocks is set to: " + newTrackBlocks), true);
+        LoopCommands.LOOP_COMMANDS_LOGGER.info("Track blocks set to {}", newTrackBlocks);
+        return 1;
+    }
+
+    private static int waitForAllDeaths(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        boolean newWaitForAllDeaths = BooleanArgument.getBool(context, "value");
+        TimeLoop.waitForAllDeaths = newWaitForAllDeaths;
+        TimeLoop.config.waitForAllDeaths = newWaitForAllDeaths;
+        TimeLoop.config.save();
+
+        source.sendSuccess(() -> Component.literal("Wait for all deaths is set to: " + newWaitForAllDeaths), true);
+        LoopCommands.LOOP_COMMANDS_LOGGER.info("Wait for all deaths set to {}", newWaitForAllDeaths);
+        return 1;
+    }
+
+    private static int showLoopNumbers(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        boolean newShowLoopNumbers = BooleanArgument.getBool(context, "value");
+        TimeLoop.showLoopNumbers = newShowLoopNumbers;
+        TimeLoop.config.showLoopNumbers = newShowLoopNumbers;
+        TimeLoop.config.save();
+
+        source.sendSuccess(() -> Component.literal("Show loop numbers is set to: " + newShowLoopNumbers), true);
+        LoopCommands.LOOP_COMMANDS_LOGGER.info("Show loop numbers set to {}", newShowLoopNumbers);
         return 1;
     }
 }

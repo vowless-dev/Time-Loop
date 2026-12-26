@@ -21,6 +21,7 @@
 			"com.vltno.timeloop.fabric.client.TimeLoopFabricClient"
 		]
 	},
+	"mixins": ["timeloop.mixins.json"],
 	"depends": {
 		"minecraft": "${minecraft_range_fabric}",
 		"fabricloader": ">=${fabric_loader_version}",

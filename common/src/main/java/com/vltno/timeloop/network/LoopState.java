@@ -20,10 +20,13 @@ public class LoopState {
 
         JsonObject toggles = new JsonObject();
         toggles.addProperty("trackItems", TimeLoop.trackItems);
+        toggles.addProperty("trackBlocks", TimeLoop.trackBlocks);
         toggles.addProperty("trackInventory", TimeLoop.trackInventory);
         toggles.addProperty("trackTimeOfDay", TimeLoop.trackTimeOfDay);
         toggles.addProperty("trackChat", TimeLoop.trackChat);
         toggles.addProperty("hurtLoopedPlayers", TimeLoop.hurtLoopedPlayers);
+        toggles.addProperty("waitForAllDeaths", TimeLoop.waitForAllDeaths);
+        toggles.addProperty("showLoopNumbers", TimeLoop.showLoopNumbers);
         toggles.addProperty("showLoopInfo", TimeLoop.showLoopInfo);
         toggles.addProperty("displayTimeInTicks", TimeLoop.displayTimeInTicks);
         state.add("toggles", toggles);
