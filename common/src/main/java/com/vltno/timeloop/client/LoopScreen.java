@@ -39,6 +39,7 @@ public class LoopScreen extends Screen {
             Map.entry("skin_from_name", "Player"), Map.entry("skin_from_mineskin", "MineSkin URL"), Map.entry("skin_from_file", "File"),
             Map.entry("trackItems", "Loop items"), Map.entry("trackInventory", "Reset inventory"), Map.entry("trackTimeOfDay", "Reset time of day"), Map.entry("trackChat", "Loop chat"),
             Map.entry("hurtLoopedPlayers", "Hurt looped players"), Map.entry("showLoopInfo", "Show loop bar"), Map.entry("displayTimeInTicks", "Time in ticks"),
+            Map.entry("trackBlocks", "Loop blocks"), Map.entry("waitForAllDeaths", "Wait for all deaths"), Map.entry("showLoopNumbers", "Show loop numbers"),
             Map.entry("trackVoice", "Loop voice"), Map.entry("togglePlayerVoiceIcon", "Voice icon"), Map.entry("voiceInteraction", "Sculk hears voices"));
 
     /** Returns false if the server doesn't support it. */
@@ -177,9 +178,9 @@ public class LoopScreen extends Screen {
     private Button resetButton, lastButton;
 
     private void initSettingsTab() {
-        int half = (panelWidth() - GAP) / 2, i = 2;
+        int half = (panelWidth() - GAP) / 2, i = 1;
         String rewind = state.get("rewindType").getAsString();
-        addButton("Teleport to: " + name(rewind), "Where you go when the loop restarts", left(), TOP, panelWidth(), () -> command("settings rewindType " + next(REWIND_TYPES, rewind)));
+        addButton("Teleport to: " + name(rewind), "Where you go when the loop restarts", left(), TOP, half, () -> command("settings rewindType " + next(REWIND_TYPES, rewind)));
 
         for (String group : new String[] {"toggles", "voice"}) {
             for (Map.Entry<String, JsonElement> entry : state.getAsJsonObject(group).entrySet()) {
