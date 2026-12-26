@@ -43,6 +43,9 @@ public class TimeLoopConfig {
     public boolean hurtLoopedPlayers = false;
     public RewindTypes rewindType = RewindTypes.NONE;
     public boolean trackInventory = false;
+    public boolean trackBlocks = true;
+    public boolean waitForAllDeaths = false;
+    public boolean showLoopNumbers = false;
 
     /* ------------- Voice interaction (sculk / warden) ------------- */
 

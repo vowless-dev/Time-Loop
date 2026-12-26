@@ -42,6 +42,9 @@ public class LifecycleEvent {
         TimeLoop.hurtLoopedPlayers = TimeLoop.config.hurtLoopedPlayers;
         TimeLoop.rewindType = TimeLoop.config.rewindType;
         TimeLoop.trackInventory = TimeLoop.config.trackInventory;
+        TimeLoop.trackBlocks = TimeLoop.config.trackBlocks;
+        TimeLoop.waitForAllDeaths = TimeLoop.config.waitForAllDeaths;
+        TimeLoop.showLoopNumbers = TimeLoop.config.showLoopNumbers;
 
         // Voice interaction settings
         TimeLoop.voiceInteractionEnabled = TimeLoop.config.voiceInteractionEnabled;
@@ -80,8 +83,10 @@ public class LifecycleEvent {
             mc.setSetting("on_change_dimension", "split_recording");
             mc.setSetting("chat_recording", String.valueOf(TimeLoop.trackChat));
             mc.setSetting("invulnerable_playback", String.valueOf(!TimeLoop.hurtLoopedPlayers));
+            mc.setSetting("hurt_by_players", String.valueOf(TimeLoop.hurtLoopedPlayers)); // Mocap Plus 1.5.2
+            mc.setSetting("hide_recorded_entities", "false");
             mc.setSetting("use_creative_game_mode", String.valueOf(!TimeLoop.hurtLoopedPlayers));
-            mc.setSetting("entity_tracking_distance", "1");
+            mc.setSetting("block_actions_playback", String.valueOf(TimeLoop.trackBlocks));
             mc.setSetting("hit_range", "1");
 
             // updateEntitiesToTrack sets both the entity list AND the tracking distance

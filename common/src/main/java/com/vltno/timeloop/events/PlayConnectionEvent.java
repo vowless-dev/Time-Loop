@@ -131,6 +131,8 @@ public class PlayConnectionEvent {
         if (playerData != null) {
             playerData.setActive(false);
         }
+        TimeLoop.diedPlayers.remove(playerName);
+        TimeLoop.checkDeaths(); // others may have waited for this player
         if (TimeLoop.loopBossBar != null) {
             TimeLoop.loopBossBar.removePlayer(player);
         }

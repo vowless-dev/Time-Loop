@@ -15,8 +15,9 @@ public class PlayerEvent {
         PlayerData data = TimeLoop.loopSceneManager.getRecordingPlayer(playerName);
         if (data == null || !data.getActive()) return;
 
-        TimeLoop.LOOP_LOGGER.info("Recording player '{}' respawned, advancing loop.", playerName);
-        TimeLoop.runLoopIteration();
+        TimeLoop.LOOP_LOGGER.info("Recording player '{}' respawned.", playerName);
+        TimeLoop.diedPlayers.add(playerName);
+        TimeLoop.checkDeaths();
     }
 
     public static void dimensionChange(ServerPlayer player) {
