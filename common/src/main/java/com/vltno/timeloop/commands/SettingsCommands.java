@@ -268,7 +268,7 @@ public class SettingsCommands {
                 File skinFile = TimeLoop.worldFolder.resolve("mocap_files").resolve("skins").resolve(finalSkin.value + extension).toFile();
 
                 if (!skinFile.isFile()) {
-                    source.sendFailure(Component.literal("Skin file '" + rawSkinValue + "' not found. Put it in mocap_files/skins in the world folder."));
+                    source.sendFailure(Component.literal("Skin file '" + rawSkinValue + "' not found in mocap_files/skins"));
                     return 0;
                 }
             }
