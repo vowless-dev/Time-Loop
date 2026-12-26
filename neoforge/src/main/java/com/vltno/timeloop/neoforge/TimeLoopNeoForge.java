@@ -4,6 +4,7 @@ import com.vltno.timeloop.commands.LoopCommands;
 import com.vltno.timeloop.MocapCheck;
 import com.vltno.timeloop.TimeLoop;
 import com.vltno.timeloop.neoforge.client.LoopScreenAccess;
+import com.vltno.timeloop.neoforge.client.TimeLoopNeoForgeClient;
 import com.vltno.timeloop.neoforge.events.*;
 import com.vltno.timeloop.network.LoopState;
 import com.vltno.timeloop.network.StatePayload;
@@ -16,14 +17,15 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.event.TickEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlerEvent;
 import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,10 +40,11 @@ public class TimeLoopNeoForge {
 
     public TimeLoopNeoForge(IEventBus modEventBus) {
         LOOP_LOGGER.info("Initializing TimeLoop mod (NeoForge)");
+        if (FMLEnvironment.dist.isClient()) { TimeLoopNeoForgeClient.init(modEventBus); }
 
         if (isMocapMissing()) {
             LOOP_LOGGER.error("{} {}", MocapCheck.getMessage(), MocapCheck.DOWNLOAD_URL);
-            NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, event -> MocapCheck.registerCommands(event.getDispatcher()));
+            NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> MocapCheck.registerCommands(event.getDispatcher()));
             return;
         }
 
@@ -53,7 +56,7 @@ public class TimeLoopNeoForge {
                 TimeLoop.voiceChatLoaded, TimeLoop.voiceInteractionLoaded);
 
         TimeLoop.init();
-        modEventBus.addListener(RegisterPayloadHandlersEvent.class, TimeLoopNeoForge::registerPayloads);
+        modEventBus.addListener(TimeLoopNeoForge::registerPayloads);
 
         // Register gameplay event listeners to the NeoForge EVENT bus
         NeoForge.EVENT_BUS.register(this);
@@ -61,10 +64,12 @@ public class TimeLoopNeoForge {
         LOOP_LOGGER.info("TimeLoop mod initialized successfully (NeoForge)");
     }
 
-    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1").optional(); // allows joining without this mod
-        registrar.playToServer(StateRequestPayload.TYPE, StateRequestPayload.CODEC, (payload, context) -> context.reply(LoopState.create()));
-        registrar.playToClient(StatePayload.TYPE, StatePayload.CODEC, (payload, context) -> LoopScreenAccess.onState(payload.json()));
+    private static void registerPayloads(RegisterPayloadHandlerEvent event) {
+        var registrar = event.registrar("timeloop").versioned("1").optional(); // allows joining without this mod
+        registrar.play(StateRequestPayload.ID, StateRequestPayload::new, handler -> handler.server((payload, context) ->
+                context.workHandler().execute(() -> context.replyHandler().send(LoopState.create()))));
+        registrar.play(StatePayload.ID, StatePayload::new, handler -> handler.client((payload, context) ->
+                context.workHandler().execute(() -> LoopScreenAccess.onState(payload.json()))));
     }
 
     public static boolean isMocapMissing() {
@@ -84,7 +89,8 @@ public class TimeLoopNeoForge {
 
     // Server Tick handler
     @SubscribeEvent
-    public void onEndServerTick(ServerTickEvent.Post event) {
+    public void onEndServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) { return; }
         TickNeoForgeEvent.onEndServerTick(event.getServer());
     }
 

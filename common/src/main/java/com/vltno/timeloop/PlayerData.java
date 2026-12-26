@@ -150,7 +150,7 @@ public class PlayerData {
 
     public float getTempOffset(int index) {
         if (index == -1) {
-            return tempOffsets.getLast();
+            return tempOffsets.get(tempOffsets.size() - 1);
         }
         return tempOffsets.get(index);
     }

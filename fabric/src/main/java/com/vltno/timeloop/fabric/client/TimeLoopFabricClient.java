@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
@@ -30,11 +31,14 @@ public class TimeLoopFabricClient implements ClientModInitializer {
         });
 
         LoopScreen.stateRequester = () -> {
-            if (!ClientPlayNetworking.canSend(StateRequestPayload.TYPE)) return false;
-            ClientPlayNetworking.send(new StateRequestPayload());
+            if (!ClientPlayNetworking.canSend(StateRequestPayload.ID)) return false;
+            ClientPlayNetworking.send(StateRequestPayload.ID, PacketByteBufs.empty());
             return true;
         };
-        ClientPlayNetworking.registerGlobalReceiver(StatePayload.TYPE, (payload, context) -> context.client().execute(() -> LoopScreen.onState(payload.json())));
+        ClientPlayNetworking.registerGlobalReceiver(StatePayload.ID, (client, handler, buffer, sender) -> {
+            StatePayload payload = new StatePayload(buffer);
+            client.execute(() -> LoopScreen.onState(payload.json()));
+        });
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (!overlay && Minecraft.getInstance().screen instanceof LoopScreen screen) screen.onMessage(message);
         });

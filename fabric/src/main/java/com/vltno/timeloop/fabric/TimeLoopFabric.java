@@ -13,13 +13,14 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.fabricmc.loader.api.Version;
 import net.fabricmc.loader.api.VersionParsingException;
+import net.minecraft.network.FriendlyByteBuf;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -49,9 +50,11 @@ public class TimeLoopFabric implements ModInitializer {
 
         TimeLoop.init();
 
-        PayloadTypeRegistry.playC2S().register(StateRequestPayload.TYPE, StateRequestPayload.CODEC);
-        PayloadTypeRegistry.playS2C().register(StatePayload.TYPE, StatePayload.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(StateRequestPayload.TYPE, (payload, context) -> context.responseSender().sendPacket(LoopState.create()));
+        ServerPlayNetworking.registerGlobalReceiver(StateRequestPayload.ID, (server, player, handler, buffer, sender) -> server.execute(() -> {
+            FriendlyByteBuf response = PacketByteBufs.create();
+            LoopState.create().write(response);
+            sender.sendPacket(StatePayload.ID, response);
+        }));
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             // Only register commands on the logical server

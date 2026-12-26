@@ -772,21 +772,21 @@ public class TimeLoop {
 		// Main inventory
 		ListTag main = new ListTag();
 		for (ItemStack stack : player.getInventory().items) {
-			main.add(stack.isEmpty() ? new CompoundTag() : stack.save(provider, new CompoundTag()));
+			main.add(stack.isEmpty() ? new CompoundTag() : stack.save(new CompoundTag()));
 		}
 		tag.put("main", main);
 
 		// Armor
 		ListTag armor = new ListTag();
 		for (ItemStack stack : player.getInventory().armor) {
-			armor.add(stack.isEmpty() ? new CompoundTag() : stack.save(provider, new CompoundTag()));
+			armor.add(stack.isEmpty() ? new CompoundTag() : stack.save(new CompoundTag()));
 		}
 		tag.put("armor", armor);
 
 		// Offhand
 		ListTag offhand = new ListTag();
 		for (ItemStack stack : player.getInventory().offhand) {
-			offhand.add(stack.isEmpty() ? new CompoundTag() : stack.save(provider, new CompoundTag()));
+			offhand.add(stack.isEmpty() ? new CompoundTag() : stack.save(new CompoundTag()));
 		}
 		tag.put("offhand", offhand);
 
@@ -798,21 +798,21 @@ public class TimeLoop {
 		ListTag main = tag.getList("main", 10);
 		for (int i = 0; i < player.getInventory().items.size(); i++) {
 			CompoundTag itemTag = i < main.size() ? main.getCompound(i) : new CompoundTag();
-			player.getInventory().items.set(i, itemTag.isEmpty() ? ItemStack.EMPTY : ItemStack.parseOptional(provider, itemTag));
+			player.getInventory().items.set(i, itemTag.isEmpty() ? ItemStack.EMPTY : ItemStack.of(itemTag));
 		}
 
 		// Armor
 		ListTag armor = tag.getList("armor", 10);
 		for (int i = 0; i < player.getInventory().armor.size(); i++) {
 			CompoundTag itemTag = i < armor.size() ? armor.getCompound(i) : new CompoundTag();
-			player.getInventory().armor.set(i, itemTag.isEmpty() ? ItemStack.EMPTY : ItemStack.parseOptional(provider, itemTag));
+			player.getInventory().armor.set(i, itemTag.isEmpty() ? ItemStack.EMPTY : ItemStack.of(itemTag));
 		}
 
 		// Offhand
 		ListTag offhand = tag.getList("offhand", 10);
 		for (int i = 0; i < player.getInventory().offhand.size(); i++) {
 			CompoundTag itemTag = i < offhand.size() ? offhand.getCompound(i) : new CompoundTag();
-			player.getInventory().offhand.set(i, itemTag.isEmpty() ? ItemStack.EMPTY : ItemStack.parseOptional(provider, itemTag));
+			player.getInventory().offhand.set(i, itemTag.isEmpty() ? ItemStack.EMPTY : ItemStack.of(itemTag));
 		}
 	}
 }
