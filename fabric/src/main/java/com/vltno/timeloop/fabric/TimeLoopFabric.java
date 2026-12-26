@@ -3,6 +3,9 @@ package com.vltno.timeloop.fabric;
 import com.vltno.timeloop.*;
 import com.vltno.timeloop.commands.LoopCommands;
 import com.vltno.timeloop.fabric.events.*;
+import com.vltno.timeloop.network.LoopState;
+import com.vltno.timeloop.network.StatePayload;
+import com.vltno.timeloop.network.StateRequestPayload;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
@@ -10,7 +13,9 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.fabricmc.loader.api.Version;
@@ -43,6 +48,10 @@ public class TimeLoopFabric implements ModInitializer {
                 TimeLoop.voiceChatLoaded, TimeLoop.voiceInteractionLoaded);
 
         TimeLoop.init();
+
+        PayloadTypeRegistry.playC2S().register(StateRequestPayload.TYPE, StateRequestPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(StatePayload.TYPE, StatePayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(StateRequestPayload.TYPE, (payload, context) -> context.responseSender().sendPacket(LoopState.create()));
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             // Only register commands on the logical server
