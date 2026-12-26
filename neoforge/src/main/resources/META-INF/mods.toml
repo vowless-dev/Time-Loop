@@ -17,14 +17,14 @@ config="timeloop.mixins.json"
 
 [[dependencies.${mod_id}]]
 modId="neoforge"
-type="required"
+mandatory=true
 versionRange="*"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="minecraft"
-type="required"
+mandatory=true
 versionRange="${minecraft_version}"
 ordering="NONE"
 side="BOTH"
@@ -32,7 +32,7 @@ side="BOTH"
 # checked by the mod itself, so it can show a message with a download link
 [[dependencies.${mod_id}]]
 modId="mocap"
-type="optional"
+mandatory=false
 versionRange="*"
 ordering="AFTER"
 side="BOTH"

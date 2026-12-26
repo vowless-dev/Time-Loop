@@ -21,7 +21,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.VehicleEntity;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -170,7 +171,7 @@ public class TimeLoop {
 
 	/** Called when an entity is created, but not when it's loaded with a chunk. */
 	public static void onEntityCreated(Entity entity) {
-		if (isLooping && entity instanceof VehicleEntity) { newVehicles.add(entity); }
+		if (isLooping && (entity instanceof Boat || entity instanceof AbstractMinecart)) { newVehicles.add(entity); }
 	}
 
 	/** Marks vehicles which are ridden or were placed by recorded players. */

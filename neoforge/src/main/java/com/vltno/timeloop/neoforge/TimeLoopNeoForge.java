@@ -3,12 +3,8 @@ package com.vltno.timeloop.neoforge;
 import com.vltno.timeloop.commands.LoopCommands;
 import com.vltno.timeloop.MocapCheck;
 import com.vltno.timeloop.TimeLoop;
-import com.vltno.timeloop.neoforge.client.LoopScreenAccess;
 import com.vltno.timeloop.neoforge.client.TimeLoopNeoForgeClient;
 import com.vltno.timeloop.neoforge.events.*;
-import com.vltno.timeloop.network.LoopState;
-import com.vltno.timeloop.network.StatePayload;
-import com.vltno.timeloop.network.StateRequestPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -25,7 +21,6 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlerEvent;
 import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,20 +51,12 @@ public class TimeLoopNeoForge {
                 TimeLoop.voiceChatLoaded, TimeLoop.voiceInteractionLoaded);
 
         TimeLoop.init();
-        modEventBus.addListener(TimeLoopNeoForge::registerPayloads);
+        Network.register();
 
         // Register gameplay event listeners to the NeoForge EVENT bus
         NeoForge.EVENT_BUS.register(this);
 
         LOOP_LOGGER.info("TimeLoop mod initialized successfully (NeoForge)");
-    }
-
-    private static void registerPayloads(RegisterPayloadHandlerEvent event) {
-        var registrar = event.registrar("timeloop").versioned("1").optional(); // allows joining without this mod
-        registrar.play(StateRequestPayload.ID, StateRequestPayload::new, handler -> handler.server((payload, context) ->
-                context.workHandler().execute(() -> context.replyHandler().send(LoopState.create()))));
-        registrar.play(StatePayload.ID, StatePayload::new, handler -> handler.client((payload, context) ->
-                context.workHandler().execute(() -> LoopScreenAccess.onState(payload.json()))));
     }
 
     public static boolean isMocapMissing() {

@@ -11,7 +11,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.event.TickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.vltno.timeloop.neoforge.Network;
 import net.neoforged.neoforge.common.NeoForge;
 
 public class TimeLoopNeoForgeClient {
@@ -39,8 +39,8 @@ public class TimeLoopNeoForgeClient {
 
         LoopScreen.stateRequester = () -> {
             var connection = Minecraft.getInstance().getConnection();
-            if (connection == null || !connection.isConnected(StateRequestPayload.ID)) return false;
-            PacketDistributor.SERVER.noArg().send(new StateRequestPayload());
+            if (connection == null || !Network.CHANNEL.isRemotePresent(connection.getConnection())) return false;
+            Network.CHANNEL.sendToServer(new StateRequestPayload());
             return true;
         };
     }
