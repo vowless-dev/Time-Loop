@@ -8,7 +8,7 @@ import org.jetbrains.annotations.NotNull;
 
 /** Sent by the menu to get StatePayload. */
 public record StateRequestPayload() implements CustomPacketPayload {
-    public static final CustomPacketPayload.Type<StateRequestPayload> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("timeloop", "request_state"));
+    public static final CustomPacketPayload.Type<StateRequestPayload> TYPE = new CustomPacketPayload.Type<>(new ResourceLocation("timeloop", "request_state"));
     public static final StreamCodec<FriendlyByteBuf, StateRequestPayload> CODEC = StreamCodec.of((buffer, payload) -> {}, buffer -> new StateRequestPayload());
 
     @Override

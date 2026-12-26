@@ -300,7 +300,7 @@ public class TimeLoop {
                         teleportPosition = joinPosition;
                     }
                     case SPAWN_POSITION -> {
-                        Vec3 spawnPosition = server.overworld().getSharedSpawnPos().getBottomCenter();
+                        Vec3 spawnPosition = Vec3.atBottomCenterOf(server.overworld().getSharedSpawnPos());
                         if (spawnPosition == null) {
                             LOOP_LOGGER.error("Server has no spawn position yet. (somehow??)");
                             return;
