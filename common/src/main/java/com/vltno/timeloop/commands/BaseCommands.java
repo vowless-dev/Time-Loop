@@ -1,5 +1,7 @@
 package com.vltno.timeloop.commands;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.vltno.timeloop.*;
@@ -27,6 +29,17 @@ public class BaseCommands {
 
         parentBuilder.then(Commands.literal("reset")
                 .executes(BaseCommands::reset));
+
+        var deletePlayer = Commands.argument("player", StringArgumentType.string())
+                .suggests((context, builder) -> {
+                    TimeLoop.loopSceneManager.forEachRecordingPlayer(playerData -> builder.suggest(StringArgumentType.escapeIfRequired(playerData.getName())));
+                    return builder.buildFuture();
+                });
+        parentBuilder.then(Commands.literal("delete").then(deletePlayer
+                .then(Commands.argument("loop", IntegerArgumentType.integer(1))
+                        .executes(context -> delete(context, IntegerArgumentType.getInteger(context, "loop")))
+                        .then(Commands.argument("lastLoop", IntegerArgumentType.integer(1))
+                                .executes(context -> delete(context, IntegerArgumentType.getInteger(context, "lastLoop")))))));
 
         parentBuilder.then(Commands.literal("status")
                 .executes(BaseCommands::status));
@@ -76,6 +89,18 @@ public class BaseCommands {
             source.sendFailure(Component.literal("Loop not running"));
         }
         return 0;
+    }
+
+    private static int delete(CommandContext<CommandSourceStack> context, int lastLoop) {
+        CommandSourceStack source = context.getSource();
+        String player = StringArgumentType.getString(context, "player");
+        int deleted = TimeLoop.deleteLoops(player, IntegerArgumentType.getInteger(context, "loop"), lastLoop);
+        if (deleted <= 0) {
+            source.sendFailure(Component.literal(deleted == -1 ? "Player '" + player + "' not found" : "Loop not found"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Deleted " + deleted + (deleted == 1 ? " loop" : " loops") + (TimeLoop.isLooping ? ", they disappear after the next restart" : "")), true);
+        return deleted;
     }
 
     private static int status(CommandContext<CommandSourceStack> context) {
