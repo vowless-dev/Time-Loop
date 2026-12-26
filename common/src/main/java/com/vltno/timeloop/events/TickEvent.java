@@ -17,6 +17,7 @@ public class TickEvent {
 
         // has to be incremented regardless of the loop type
         TimeLoop.tickCounter++;
+        TimeLoop.updateVehicles();
 
         // Loop-type-specific iteration triggers
         switch (TimeLoop.loopType) {
