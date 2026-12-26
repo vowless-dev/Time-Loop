@@ -3,7 +3,11 @@ package com.vltno.timeloop.neoforge;
 import com.vltno.timeloop.commands.LoopCommands;
 import com.vltno.timeloop.MocapCheck;
 import com.vltno.timeloop.TimeLoop;
+import com.vltno.timeloop.neoforge.client.LoopScreenAccess;
 import com.vltno.timeloop.neoforge.events.*;
+import com.vltno.timeloop.network.LoopState;
+import com.vltno.timeloop.network.StatePayload;
+import com.vltno.timeloop.network.StateRequestPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -19,6 +23,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,11 +53,18 @@ public class TimeLoopNeoForge {
                 TimeLoop.voiceChatLoaded, TimeLoop.voiceInteractionLoaded);
 
         TimeLoop.init();
+        modEventBus.addListener(RegisterPayloadHandlersEvent.class, TimeLoopNeoForge::registerPayloads);
 
         // Register gameplay event listeners to the NeoForge EVENT bus
         NeoForge.EVENT_BUS.register(this);
 
         LOOP_LOGGER.info("TimeLoop mod initialized successfully (NeoForge)");
+    }
+
+    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+        var registrar = event.registrar("1").optional(); // allows joining without this mod
+        registrar.playToServer(StateRequestPayload.TYPE, StateRequestPayload.CODEC, (payload, context) -> context.reply(LoopState.create()));
+        registrar.playToClient(StatePayload.TYPE, StatePayload.CODEC, (payload, context) -> LoopScreenAccess.onState(payload.json()));
     }
 
     public static boolean isMocapMissing() {
