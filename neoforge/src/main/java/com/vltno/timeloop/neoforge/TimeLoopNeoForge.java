@@ -8,19 +8,20 @@ import com.vltno.timeloop.neoforge.events.*;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.TickEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModContainer;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,13 +34,14 @@ public class TimeLoopNeoForge {
 
     public static final Logger LOOP_LOGGER = LoggerFactory.getLogger("TimeLoop");
 
-    public TimeLoopNeoForge(IEventBus modEventBus) {
+    public TimeLoopNeoForge() {
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         LOOP_LOGGER.info("Initializing TimeLoop mod (NeoForge)");
         if (FMLEnvironment.dist.isClient()) { TimeLoopNeoForgeClient.init(modEventBus); }
 
         if (isMocapMissing()) {
             LOOP_LOGGER.error("{} {}", MocapCheck.getMessage(), MocapCheck.DOWNLOAD_URL);
-            NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> MocapCheck.registerCommands(event.getDispatcher()));
+            MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> MocapCheck.registerCommands(event.getDispatcher()));
             return;
         }
 
@@ -54,7 +56,7 @@ public class TimeLoopNeoForge {
         Network.register();
 
         // Register gameplay event listeners to the NeoForge EVENT bus
-        NeoForge.EVENT_BUS.register(this);
+        MinecraftForge.EVENT_BUS.register(this);
 
         LOOP_LOGGER.info("TimeLoop mod initialized successfully (NeoForge)");
     }

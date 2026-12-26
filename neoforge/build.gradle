@@ -1,20 +1,24 @@
-import org.gradle.api.artifacts.repositories.RepositoryResourceAccessor
-import javax.inject.Inject
-
 plugins {
-    id "net.neoforged.moddev" version "${neoforge_moddev_version}"
+    id "net.neoforged.moddev.legacyforge" version "${neoforge_moddev_version}"
     id "java"
 }
 
 repositories {
+    flatDir { dirs "../libs" }
     maven { url = "https://api.modrinth.com/maven" }
 }
 
 group = project.maven_group
 version = project.mod_version
 
-neoForge {
-    version = neoforge_version
+base.archivesName = "${archives_name}-forge-${minecraft_version}"
+
+// NeoForge 47.1 and Forge 47 are compatible with each other, use "-Pforge" to run it with Forge
+legacyForge {
+    enable {
+        if (project.hasProperty("forge")) { forgeVersion = forge_version }
+        else { neoForgeVersion = neoforge_version }
+    }
     parchment {
         minecraftVersion = parchment_minecraft_version
         mappingsVersion = parchment_version
@@ -30,107 +34,25 @@ neoForge {
     }
 }
 
+mixin {
+    add sourceSets.main, "timeloop.refmap.json"
+    config "timeloop.mixins.json"
+}
+
+processResources {
+    filesMatching("*.mixins.json") { filter { it.replace('"minVersion"', '"refmap": "timeloop.refmap.json", "minVersion"') } }
+}
+
 dependencies {
+    annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
     implementation project(path: ':common', configuration: 'namedElements')
     api project(":common")
-    implementation files("../libs/MocapPlus-NEOFORGE-${minecraft_version}-${mod_mocap_version}.jar")
+    modImplementation "libs:MocapPlus-FORGE-${minecraft_version}:${mod_mocap_version}"
 
-    runtimeOnly "maven.modrinth:simple-voice-chat:neoforge-${minecraft_version}-${voicechat_version}"
+    modRuntimeOnly "maven.modrinth:simple-voice-chat:forge-${minecraft_version}-${voicechat_version}"
 }
 
 jar {
+    manifest.attributes("MixinConfigs": "timeloop.mixins.json")
     exclude "icon.psd"
 }
-
-// NeoForge 20.2 was published without metadata needed by ModDevGradle, so it's created from its config
-@CacheableRule
-abstract class NeoForge202Metadata implements ComponentMetadataRule
-{
-	@Inject abstract ObjectFactory getObjects()
-	@Inject abstract RepositoryResourceAccessor getResources()
-
-	void execute(ComponentMetadataContext context)
-	{
-		def details = context.details
-		String version = details.id.version
-		String name = "neoforge-${version}"
-		def config = null
-		resources.withResource("net/neoforged/neoforge/${version}/${name}-userdev.jar") { stream ->
-			def zip = new java.util.zip.ZipInputStream(stream)
-			for (def entry = zip.nextEntry; entry != null; entry = zip.nextEntry)
-			{
-				if (entry.name == "config.json") { config = new groovy.json.JsonSlurper().parseText(new String(zip.readAllBytes(), "UTF-8")) }
-			}
-		}
-
-		String neoForm = config.mcp.replace("@zip", "")
-		String minecraft = neoForm.split(":")[2].split("-")[0]
-		List<String> modules = config.modules ?: []
-		List<String> libraries = config.libraries.findAll { !it.startsWith("net.neoforged:neoform:") } + ["net.neoforged:minecraft-dependencies:${minecraft}".toString()]
-
-		add(details, "modDevConfig", "neoforge-moddev-config", null, [], "${name}-userdev.jar")
-		add(details, "modDevBundle", "neoforge-moddev-bundle", null, [neoForm], "${name}-userdev.jar")
-		add(details, "modDevModulePath", "neoforge-moddev-module-path", null, modules, null)
-		add(details, "modDevApiElements", "neoforge-dependencies", Usage.JAVA_API, libraries, null)
-		add(details, "modDevRuntimeElements", "neoforge-dependencies", Usage.JAVA_RUNTIME, modules + libraries, null)
-		add(details, "universalJar", null, Usage.JAVA_RUNTIME, [], "${name}-universal.jar")
-		def factory = objects
-		details.addVariant("sourcesElements") {
-			attributes {
-				attribute(Category.CATEGORY_ATTRIBUTE, factory.named(Category, Category.DOCUMENTATION))
-				attribute(Bundling.BUNDLING_ATTRIBUTE, factory.named(Bundling, Bundling.EXTERNAL))
-				attribute(DocsType.DOCS_TYPE_ATTRIBUTE, factory.named(DocsType, DocsType.SOURCES))
-				attribute(Usage.USAGE_ATTRIBUTE, factory.named(Usage, Usage.JAVA_RUNTIME))
-			}
-			withFiles { addFile("${name}-sources.jar", "${name}-sources.jar") }
-		}
-
-		["compile", "runtime", "sources"].each { variantName -> details.withVariant(variantName) { withCapabilities {
-			removeCapability("net.neoforged", "neoforge")
-			addCapability("unused", "unused", "1")
-		} } }
-	}
-
-	private void add(def details, String variantName, String capability, String usage, List<String> dependencies, String file)
-	{
-		String version = details.id.version
-		def factory = objects
-		details.addVariant(variantName) {
-			if (usage != null)
-			{
-				attributes {
-					attribute(Category.CATEGORY_ATTRIBUTE, factory.named(Category, Category.LIBRARY))
-					attribute(Bundling.BUNDLING_ATTRIBUTE, factory.named(Bundling, Bundling.EXTERNAL))
-					attribute(Usage.USAGE_ATTRIBUTE, factory.named(Usage, usage))
-					if (file != null) { attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, factory.named(LibraryElements, LibraryElements.JAR)) }
-				}
-			}
-			if (file != null) { withFiles { addFile(file, file) } }
-			withDependencies { deps -> dependencies.each { deps.add(it) } }
-			if (capability != null) { withCapabilities {
-				removeCapability("net.neoforged", "neoforge")
-				addCapability("net.neoforged", capability, version)
-			} }
-		}
-	}
-}
-
-dependencies.components.withModule("net.neoforged:neoforge", NeoForge202Metadata)
-
-// it uses newer versions of some libraries than the game
-@CacheableRule
-abstract class NonStrictVersions implements ComponentMetadataRule
-{
-	void execute(ComponentMetadataContext context)
-	{
-		context.details.allVariants { withDependencies { deps -> deps.each { dep ->
-			String strict = dep.versionConstraint.strictVersion
-			if (strict) { dep.version { require(strict) } }
-		} } }
-	}
-}
-
-dependencies.components.withModule("net.neoforged:minecraft-dependencies", NonStrictVersions)
-
-// other libraries want a newer version that NeoForge 20.2 does not start with
-configurations.configureEach { resolutionStrategy.force "cpw.mods:modlauncher:10.0.9" }

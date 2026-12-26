@@ -7,12 +7,12 @@ import com.vltno.timeloop.neoforge.TimeLoopNeoForge;
 import com.vltno.timeloop.network.StateRequestPayload;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
-import net.neoforged.neoforge.event.TickEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import com.vltno.timeloop.neoforge.Network;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
 
 public class TimeLoopNeoForgeClient {
     private static final String CATEGORY = "key.category.timeloop.main";
@@ -20,20 +20,20 @@ public class TimeLoopNeoForgeClient {
 
     public static void init(IEventBus modEventBus) {
         if (TimeLoopNeoForge.isMocapMissing()) {
-            NeoForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> MissingMocapScreen.onClientTick(Minecraft.getInstance()));
+            MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> MissingMocapScreen.onClientTick(Minecraft.getInstance()));
             return;
         }
 
         modEventBus.addListener((RegisterKeyMappingsEvent event) -> {
             event.register(OPEN_GUI);
         });
-        NeoForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
+        MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
             Minecraft minecraft = Minecraft.getInstance();
             while (OPEN_GUI.consumeClick()) {
                 if (minecraft.player != null) minecraft.setScreen(new LoopScreen());
             }
         });
-        NeoForge.EVENT_BUS.addListener((ClientChatReceivedEvent.System event) -> {
+        MinecraftForge.EVENT_BUS.addListener((ClientChatReceivedEvent.System event) -> {
             if (!event.isOverlay() && Minecraft.getInstance().screen instanceof LoopScreen screen) screen.onMessage(event.getMessage());
         });
 
