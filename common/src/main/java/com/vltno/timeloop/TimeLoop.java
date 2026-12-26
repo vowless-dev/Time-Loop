@@ -11,6 +11,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -81,7 +83,7 @@ public class TimeLoop {
 	public static boolean showLoopInfo;
 	public static boolean displayTimeInTicks;
 	public static boolean trackItems;
-	private static final List<ItemEntity> recordedItems = new ArrayList<>(); // items on the ground saved in the last recordings
+	private static final List<Entity> recordedItems = new ArrayList<>(); // dropped items and placed vehicles saved in the last recordings
 	public static int entityTrackingDistance;
 	public static LoopTypes loopType;
 	public static boolean trackChat;
@@ -106,6 +108,19 @@ public class TimeLoop {
 		public static TimeLoopConfig config;
 	public static LoopSceneManager loopSceneManager;
 	public static Path worldFolder;
+
+	// Looped players place and break blocks
+	public static boolean trackBlocks;
+	// With the "death" loop type it only restarts after everyone died
+	public static boolean waitForAllDeaths;
+	// Adds the number of the loop to names of looped players
+	public static boolean showLoopNumbers;
+	public static final Set<String> diedPlayers = new HashSet<>();
+
+	/** Vehicles without this tag aren't recorded, otherwise every horse and pig near players would be duplicated. */
+	private static final String VEHICLE_TAG = "timeloop_vehicle";
+	private static final List<Entity> newVehicles = new ArrayList<>();
+	private static final Set<Entity> placedVehicles = new HashSet<>();
 
 	public static final java.util.Queue<Runnable> delayedTasks = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
@@ -153,6 +168,55 @@ public class TimeLoop {
         playerData.setLastDimensionKey(currentDimension);
     }
 
+	/** Called when an entity is created, but not when it's loaded with a chunk. */
+	public static void onEntityCreated(Entity entity) {
+		if (isLooping && entity instanceof VehicleEntity) { newVehicles.add(entity); }
+	}
+
+	/** Marks vehicles which are ridden or were placed by recorded players. */
+	public static void updateVehicles() {
+		List<ServerPlayer> players = new ArrayList<>();
+		loopSceneManager.forEachRecordingPlayer(playerData -> {
+			ServerPlayer player = playerData.getActive() ? server.getPlayerList().getPlayerByName(playerData.getName()) : null;
+			if (player != null) { players.add(player); }
+		});
+
+		for (ServerPlayer player : players) {
+			if (player.getVehicle() != null) { markVehicle(player.getVehicle()); }
+		}
+		for (Entity entity : newVehicles) {
+			boolean nearPlayer = players.stream().anyMatch(player -> player.level() == entity.level() && player.distanceTo(entity) < 8.0f);
+			if (nearPlayer && markVehicle(entity)) { placedVehicles.add(entity); }
+		}
+		newVehicles.clear();
+	}
+
+	private static boolean markVehicle(Entity entity) {
+		if (entity.getTags().contains(PlaybackManager.MOCAP_ENTITY_TAG)) return false;
+		if (!entity.getTags().contains(VEHICLE_TAG)) { entity.addTag(VEHICLE_TAG); }
+		return true;
+	}
+
+	/** Called when a player respawns or leaves. */
+	public static void checkDeaths() {
+		if (!isLooping || !loopType.equals(LoopTypes.DEATH) || diedPlayers.isEmpty()) return;
+
+		List<String> alive = new ArrayList<>();
+		loopSceneManager.forEachRecordingPlayer(playerData -> {
+			String name = playerData.getName();
+			if (playerData.getActive() && !diedPlayers.contains(name) && server.getPlayerList().getPlayerByName(name) != null) { alive.add(name); }
+		});
+
+		if (alive.isEmpty() || !waitForAllDeaths) {
+			runLoopIteration();
+			return;
+		}
+		for (String name : diedPlayers) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(name);
+			if (player != null) { player.sendSystemMessage(Component.literal("Waiting for " + String.join(", ", alive))); }
+		}
+	}
+
 	/**
 	 * Runs the next iteration of the loop.
 	 */
@@ -166,10 +230,13 @@ public class TimeLoop {
             return;
         }
 		LOOP_LOGGER.info("Starting iteration {} of loop", loopIteration);
+		diedPlayers.clear();
 		recordedItems.clear();
 		saveRecordings();
-		recordedItems.forEach(Entity::discard); // past players will drop them again
+		recordedItems.forEach(Entity::discard); // looped players will drop or place them again
 		recordedItems.clear();
+		newVehicles.clear();
+		placedVehicles.clear();
 		removeOldSceneEntries();
 		PlaybackManager.stopAll(CommandOutput.DUMMY, null);
 		playbackStartedThisIteration = false;
@@ -292,6 +359,9 @@ public class TimeLoop {
 		tickCounter = 0;
 		ticksLeft = loopLengthTicks;
 		playbackStartedThisIteration = false;
+		diedPlayers.clear();
+		newVehicles.clear();
+		placedVehicles.clear();
 		LOOP_LOGGER.info("Starting Loop");
 		startRecordings();
 	}
@@ -330,7 +400,7 @@ public class TimeLoop {
 	 */
 	private static void addRecordedItems(RecordingContext ctx) {
 		ctx.getTrackedEntities().forEach(tracked -> {
-			if (tracked.getEntity() instanceof ItemEntity item) { recordedItems.add(item); }
+			if (tracked.getEntity() instanceof ItemEntity || placedVehicles.contains(tracked.getEntity())) { recordedItems.add(tracked.getEntity()); }
 		});
 	}
 
@@ -492,6 +562,7 @@ public class TimeLoop {
 			MocapSceneFile sceneFile = SceneFile.get(CommandOutput.LOGS, playerSceneName);
 			if (sceneFile != null && sceneFile.exists()) {
 				try {
+					updateLoopNumbers(sceneFile, playerNickname);
 					sceneFile.startPlayback(info, modifiers);
 					LOOP_LOGGER.info("Started mocap playback for scene '{}' as '{}'", playerSceneName, playerNickname);
 				} catch (Exception e) {
@@ -503,6 +574,52 @@ public class TimeLoop {
 		});
 
 		playbackStartedThisIteration = true;
+	}
+
+	/** Names of scene elements are used instead of the name of the scene. */
+	private static void updateLoopNumbers(MocapSceneFile sceneFile, String nickname) {
+		List<? extends MocapSceneElement> elements = sceneFile.getAll(CommandOutput.LOGS);
+		if (elements == null) return;
+
+		boolean changed = false;
+		List<MocapSceneElement> newElements = new ArrayList<>();
+		for (MocapSceneElement element : elements) {
+			String name = null;
+			int iteration = showLoopNumbers ? TimeLoopExtension.getIteration(element.getName()) : -1;
+			if (iteration != -1) {
+				String number = "#" + (iteration + 1);
+				name = nickname.substring(0, Math.min(nickname.length(), 16 - number.length())) + number;
+			}
+			changed |= !Objects.equals(name, element.getModifiers().getPlayerName());
+			newElements.add(element.withModifiers(element.getModifiers().withPlayerName(name)));
+		}
+		if (changed) { sceneFile.replaceAll(CommandOutput.LOGS, newElements); }
+	}
+
+	/**
+	 * Deletes recordings of a player from given loops, the first loop has number 1.
+	 *
+	 * @return number of deleted loops, -1 if the player doesn't exist
+	 */
+	public static int deleteLoops(String playerName, int from, int to) {
+		PlayerData playerData = loopSceneManager.getRecordingPlayer(playerName);
+		MocapSceneFile sceneFile = playerData != null ? SceneFile.get(CommandOutput.LOGS, loopSceneManager.getPlayerSceneName(playerData.getName())) : null;
+		List<? extends MocapSceneElement> elements = sceneFile != null && sceneFile.exists() ? sceneFile.getAll(CommandOutput.LOGS) : null;
+		if (elements == null) return -1;
+
+		List<MocapSceneElement> toKeep = new ArrayList<>(), toDelete = new ArrayList<>();
+		Set<Integer> deleted = new HashSet<>();
+		for (MocapSceneElement element : elements) {
+			int number = TimeLoopExtension.getIteration(element.getName()) + 1;
+			boolean delete = number > 0 && number >= from && number <= to;
+			(delete ? toDelete : toKeep).add(element);
+			if (delete) { deleted.add(number); }
+		}
+		if (toDelete.isEmpty()) return 0;
+
+		sceneFile.replaceAll(CommandOutput.LOGS, toKeep);
+		toDelete.forEach(element -> removeRecording(element.getName()));
+		return deleted.size();
 	}
 
 	public static void modifyPlayerAttributes(String targetPlayerName, String newPlayerNickname, Skin newSkin) {
@@ -522,11 +639,9 @@ public class TimeLoop {
 	 */
 	public static void updateEntitiesToTrack(boolean items) {
 		if (mocapController == null) return;
-		String entitiesToTrack = "@vehicles" + (items ? ";@items" : "");
-		int distance = items ? entityTrackingDistance : 1;
-		mocapController.setSetting("track_entities", entitiesToTrack);
-		mocapController.setSetting("play_entities", entitiesToTrack);
-		mocapController.setSetting("entity_tracking_distance", String.valueOf(distance));
+		mocapController.setSetting("track_entities", "$" + VEHICLE_TAG + (items ? ";@items" : ""));
+		mocapController.setSetting("play_entities", "@vehicles;@minecarts" + (items ? ";@items" : ""));
+		mocapController.setSetting("entity_tracking_distance", String.valueOf(entityTrackingDistance));
 	}
 
 	/** Voices are recorded and played by Motion Capture, it only applies Time Loop settings to it. */

@@ -12,6 +12,9 @@ logoFile="icon.png"
 authors="${mod_author_1}, ${mod_author_2}"
 description='''${mod_description}'''
 
+[[mixins]]
+config="timeloop.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"
