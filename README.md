@@ -3,11 +3,11 @@
 [![Static Badge](https://img.shields.io/badge/Modrinth-Release-green?logo=Modrinth)](https://modrinth.com/mod/timeloop/versions)
 [![Static Badge](https://img.shields.io/badge/Curseforge-Release-green?logo=Curseforge)](https://www.curseforge.com/minecraft/mc-mods/time-loop/files/all)
 
-A mod that 'loops' time by using the Motion Capture Mod.
-*Motion Capture mod by mt1006. Inspired by [this Tombino video](https://www.youtube.com/watch?v=i602-oh0a0c). Original datapack by Penguin Mafia.*
+A mod that 'loops' time by using [Mocap Plus](https://www.curseforge.com/minecraft/mc-mods/mocap-plus).
+*Mocap Plus is a fork of the Motion Capture mod by mt1006. Inspired by [this Tombino video](https://www.youtube.com/watch?v=i602-oh0a0c). Original datapack by Penguin Mafia.*
 
 # Installation
-**Requires [Motion Capture Mod](https://modrinth.com/mod/motion-capture/) 1.4-alpha-10**
+**Requires [Mocap Plus](https://www.curseforge.com/minecraft/mc-mods/mocap-plus) 1.5.0 or newer**
 
 The mod works in singleplayer and multiplayer.
 
