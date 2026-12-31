@@ -4,5 +4,6 @@ public enum RewindTypes implements TypeInterface {
     NONE,
     START_POSITION,
     JOIN_POSITION,
-    SPAWN_POSITION;
+    SPAWN_POSITION,
+    CHECKPOINT;
 }
