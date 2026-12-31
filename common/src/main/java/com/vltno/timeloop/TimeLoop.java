@@ -31,6 +31,8 @@ import net.mt1006.mocap.api.v1.controller.playable.*;
 import net.mt1006.mocap.api.v1.io.CommandInfo;
 import net.mt1006.mocap.api.v1.io.CommandOutput;
 import net.mt1006.mocap.mocap.playing.playable.SceneFile;
+import net.mt1006.mocap.mocap.playing.playable.RecordingFile;
+import net.mt1006.mocap.mocap.files.SceneFiles;
 import net.mt1006.mocap.api.v1.modifiers.MocapModifiers;
 import net.mt1006.mocap.api.v1.modifiers.MocapPlayerSkin;
 import net.mt1006.mocap.api.v1.modifiers.MocapTime;
@@ -668,49 +670,64 @@ public class TimeLoop {
 	}
 
 	/**
-	 * Deletes a recording file directly from disk.
+	 * Removes a recording through mocap, which also forgets it (command suggestions and so on).
 	 */
 	public static void removeRecording(String recording) {
-		try {
-			Path recordingPath = worldFolder.resolve("mocap_files").resolve("recordings").resolve(recording + ".mcmocap_rec");
-			Files.delete(recordingPath);
-			LOOP_LOGGER.info("Deleted recording file at {}", recordingPath);
-		} catch (IOException e) {
-			LOOP_LOGGER.error("Error deleting recording file '{}'", recording);
+		RecordingFile file = RecordingFile.get(CommandOutput.LOGS, recording);
+		if (file != null && file.exists() && file.remove(CommandOutput.LOGS)) {
+			LOOP_LOGGER.info("Removed recording '{}'", recording);
+		} else {
+			LOOP_LOGGER.error("Failed to remove recording '{}'", recording);
 		}
 	}
 
+	/** Sends the state of the loop to a player, false if the client of the player doesn't have Time Loop. Set by the loader. */
+	public static java.util.function.BiPredicate<net.minecraft.server.level.ServerPlayer, com.vltno.timeloop.network.StatePayload> stateSender = (player, payload) -> false;
+
 	/**
-	 * Deletes all mocap recording files belonging to any recording player.
-	 * Scans the recordings directory for files matching the {@code <name>_loop*} pattern.
+	 * Resets the loop: looped players are gone and the next loop starts at 0. The recordings of the loop are removed through mocap,
+	 * which forgets them too, and the scenes of the loop are removed and made again empty.
+	 * @return what was done, for the player
 	 */
-	public static void removeAllRecordings() {
+	public static String resetLoop() {
+		if (isLooping) stopLoop();
+		PlaybackManager.stopAll(CommandOutput.DUMMY, null);
+		int removed = loopRecordingNames().size();
+		removeAllRecordings();
+
+		for (String sceneName : loopSceneManager.getAllPlayerSceneNames()) {
+			SceneFile scene = SceneFile.get(CommandOutput.LOGS, sceneName);
+			if (scene != null && scene.exists()) scene.remove(CommandOutput.LOGS);
+			SceneFiles.add(CommandOutput.LOGS, sceneName);
+		}
+
+		loopIteration = 0;
+		config.loopIteration = 0;
+		config.save();
+		return "Loop reset, removed " + removed + (removed == 1 ? " recording" : " recordings");
+	}
+
+	/** @return names of the recordings of the loop, "<player>_loop..." of every looped player */
+	private static List<String> loopRecordingNames() {
+		List<String> names = new ArrayList<>();
 		Path recordingsDir = worldFolder.resolve("mocap_files").resolve("recordings");
-		if (!Files.isDirectory(recordingsDir)) return;
-
-		Set<String> playerPrefixes = new java.util.HashSet<>();
-		loopSceneManager.forEachRecordingPlayer(pd ->
-				playerPrefixes.add(pd.getName().toLowerCase() + "_loop"));
-
+		if (!Files.isDirectory(recordingsDir)) return names;
+		Set<String> prefixes = new HashSet<>();
+		loopSceneManager.forEachRecordingPlayer(pd -> prefixes.add(pd.getName().toLowerCase() + "_loop"));
 		try (var stream = Files.newDirectoryStream(recordingsDir, "*.mcmocap_rec")) {
 			for (Path file : stream) {
 				String fileName = file.getFileName().toString();
 				String stem = fileName.substring(0, fileName.length() - ".mcmocap_rec".length());
-				for (String prefix : playerPrefixes) {
-					if (stem.startsWith(prefix)) {
-						try {
-							Files.delete(file);
-							LOOP_LOGGER.info("Deleted recording file: {}", file);
-						} catch (IOException e) {
-							LOOP_LOGGER.error("Failed to delete recording file: {}", file);
-						}
-						break;
-					}
-				}
+				if (prefixes.stream().anyMatch(stem::startsWith)) names.add(stem);
 			}
 		} catch (IOException e) {
-			LOOP_LOGGER.error("Failed to scan recordings directory for cleanup", e);
+			LOOP_LOGGER.error("Failed to list the recordings of the loop", e);
 		}
+		return names;
+	}
+
+	public static void removeAllRecordings() {
+		loopRecordingNames().forEach(TimeLoop::removeRecording);
 	}
 
 	/**
