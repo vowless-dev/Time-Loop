@@ -70,6 +70,11 @@ public class TimeLoopNeoForge {
                 context.workHandler().execute(() -> context.replyHandler().send(LoopState.create()))));
         registrar.play(StatePayload.ID, StatePayload::new, handler -> handler.client((payload, context) ->
                 context.workHandler().execute(() -> LoopScreenAccess.onState(payload.json()))));
+        TimeLoop.stateSender = (player, payload) -> {
+            if (!player.connection.isConnected(StatePayload.ID)) return false;
+            net.neoforged.neoforge.network.PacketDistributor.PLAYER.with(player).send(payload);
+            return true;
+        };
     }
 
     public static boolean isMocapMissing() {

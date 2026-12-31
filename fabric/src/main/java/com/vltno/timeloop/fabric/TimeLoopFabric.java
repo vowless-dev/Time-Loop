@@ -4,6 +4,7 @@ import com.vltno.timeloop.*;
 import com.vltno.timeloop.commands.LoopCommands;
 import com.vltno.timeloop.fabric.events.*;
 import com.vltno.timeloop.network.LoopState;
+import com.vltno.timeloop.TimeLoop;
 import com.vltno.timeloop.network.StatePayload;
 import com.vltno.timeloop.network.StateRequestPayload;
 import net.fabricmc.api.ModInitializer;
@@ -55,6 +56,13 @@ public class TimeLoopFabric implements ModInitializer {
             LoopState.create().write(response);
             sender.sendPacket(StatePayload.ID, response);
         }));
+        TimeLoop.stateSender = (player, payload) -> {
+            if (!ServerPlayNetworking.canSend(player, StatePayload.ID)) return false;
+            FriendlyByteBuf buffer = PacketByteBufs.create();
+            payload.write(buffer);
+            ServerPlayNetworking.send(player, StatePayload.ID, buffer);
+            return true;
+        };
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             // Only register commands on the logical server
