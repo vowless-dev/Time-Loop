@@ -304,6 +304,17 @@ public class TimeLoop {
                         }
                         teleportPosition = joinPosition;
                     }
+                    case CHECKPOINT -> {
+                        Vec3 checkpoint = playerData.getCheckpoint();
+                        if (checkpoint == null) {
+                            teleportPosition = startPosition != null ? startPosition : joinPosition; // no checkpoint yet
+                        } else {
+                            teleportPosition = checkpoint;
+                            for (ServerLevel level : server.getAllLevels()) {
+                                if (level.dimension().toString().equals(playerData.getCheckpointDimension())) targetLevel = level;
+                            }
+                        }
+                    }
                     case SPAWN_POSITION -> {
                         Vec3 spawnPosition = Vec3.atBottomCenterOf(server.overworld().getSharedSpawnPos());
                         if (spawnPosition == null) {
