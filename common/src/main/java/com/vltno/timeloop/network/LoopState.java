@@ -6,6 +6,13 @@ import com.vltno.timeloop.PlayerData;
 import com.vltno.timeloop.TimeLoop;
 
 public class LoopState {
+    /** The state, and the menu asks to confirm the reset. */
+    public static StatePayload askingReset() {
+        com.google.gson.JsonObject state = new com.google.gson.JsonParser().parse(create().json()).getAsJsonObject();
+        state.addProperty("askReset", true);
+        return new StatePayload(state.toString());
+    }
+
     public static StatePayload create() {
         JsonObject state = new JsonObject();
         state.addProperty("looping", TimeLoop.isLooping);
