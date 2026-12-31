@@ -30,13 +30,13 @@ public class LoopScreen extends Screen {
     private static final String[] LOOP_TYPES = {"duration", "time_of_day", "sleep", "death", "manual"};
     private static final String[] PLAY_DISTANCES = {"everywhere", "near_players"};
     private static final String[] MAX_LOOPS_TYPES = {"disabled", "stop_loop", "keep_newest", "keep_newest_delete"};
-    private static final String[] REWIND_TYPES = {"none", "start_position", "join_position", "spawn_position"};
+    private static final String[] REWIND_TYPES = {"none", "start_position", "join_position", "spawn_position", "checkpoint"};
     private static final String[] SKIN_TYPES = {"skin_from_name", "skin_from_mineskin", "skin_from_file"};
 
     private static final Map<String, String> NAMES = Map.ofEntries(
             Map.entry("duration", "After a time"), Map.entry("time_of_day", "At a time of day"), Map.entry("sleep", "After sleeping"), Map.entry("death", "After dying"), Map.entry("manual", "Only with skip"),
             Map.entry("disabled", "No limit"), Map.entry("stop_loop", "Stop after"), Map.entry("keep_newest", "Keep newest"), Map.entry("keep_newest_delete", "Keep newest, delete old"),
-            Map.entry("none", "Nowhere"), Map.entry("start_position", "Loop start"), Map.entry("join_position", "Join position"), Map.entry("spawn_position", "World spawn"),
+            Map.entry("none", "Nowhere"), Map.entry("start_position", "Loop start"), Map.entry("join_position", "Join position"), Map.entry("spawn_position", "World spawn"), Map.entry("checkpoint", "Checkpoint"),
             Map.entry("skin_from_name", "Player"), Map.entry("skin_from_mineskin", "MineSkin URL"), Map.entry("skin_from_file", "File"),
             Map.entry("trackItems", "Loop items"), Map.entry("trackInventory", "Reset inventory"), Map.entry("trackTimeOfDay", "Reset time of day"), Map.entry("trackChat", "Loop chat"),
             Map.entry("hurtLoopedPlayers", "Hurt looped players"), Map.entry("showLoopInfo", "Show loop bar"), Map.entry("displayTimeInTicks", "Time in ticks"),
