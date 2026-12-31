@@ -117,6 +117,8 @@ public class TimeLoop {
 	public static boolean waitForAllDeaths;
 	// Adds the number of the loop to names of looped players
 	public static boolean showLoopNumbers;
+	public static int playDistance;
+	public static boolean killsDropLoot;
 	public static final Set<String> diedPlayers = new HashSet<>();
 
 	/** Vehicles without this tag aren't recorded, otherwise every horse and pig near players would be duplicated. */
@@ -565,7 +567,7 @@ public class TimeLoop {
 			if (sceneFile != null && sceneFile.exists()) {
 				try {
 					updateLoopNumbers(sceneFile, playerNickname);
-					sceneFile.startPlayback(info, modifiers);
+					startLoops(sceneFile, info, modifiers);
 					LOOP_LOGGER.info("Started mocap playback for scene '{}' as '{}'", playerSceneName, playerNickname);
 				} catch (Exception e) {
 					LOOP_LOGGER.error("Failed to start mocap playback for scene '{}': {}", playerSceneName, e.getMessage(), e);
@@ -576,6 +578,66 @@ public class TimeLoop {
 		});
 
 		playbackStartedThisIteration = true;
+	}
+
+	/** Paused loops, and with playDistance loops that start far from every player, are left out (issue #25). */
+	private static void startLoops(MocapSceneFile sceneFile, CommandInfo info, MocapModifiers modifiers) {
+		List<? extends MocapSceneElement> elements = sceneFile.getAll(CommandOutput.LOGS);
+		if (elements == null) return;
+		List<MocapSceneElement> toPlay = new ArrayList<>();
+		for (MocapSceneElement element : elements) {
+			if (shouldPlay(element)) toPlay.add(element);
+		}
+		if (toPlay.size() == elements.size()) {
+			sceneFile.startPlayback(info, modifiers);
+			return;
+		}
+		for (MocapSceneElement element : toPlay) {
+			MocapPlayable playable = element.getPlayable(info);
+			if (playable != null) playable.startPlayback(info, element.getModifiers().mergeWithParent(modifiers));
+		}
+		LOOP_LOGGER.info("Started {} of {} loops of scene '{}'", toPlay.size(), elements.size(), sceneFile.getName());
+	}
+
+	private static boolean shouldPlay(MocapSceneElement element) {
+		if (config.pausedLoops != null && config.pausedLoops.contains(element.getName())) return false;
+		if (playDistance <= 0 || element.getName().startsWith(".") || server == null) return true; // a scene: a loop split by a dimension change
+
+		MocapRecordingFile file = MocapRecordingFile.get(CommandOutput.LOGS, element.getName());
+		MocapRecordingFile.Info recording = file != null ? file.getInfo(CommandOutput.LOGS) : null;
+		if (recording == null) return true;
+		Object dimension = recording.assignedDimensionId();
+		for (net.minecraft.server.level.ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (player instanceof net.mt1006.mocap.utils.FakePlayer) continue;
+			if (dimension != null && !player.level().dimension().toString().contains(dimension + "]")) continue;
+			if (player.position().distanceTo(recording.startPos()) <= playDistance) return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Pauses or resumes loops of a player, the first loop has number 1. Paused loops don't play until they're resumed.
+	 *
+	 * @return number of changed loops, -1 if the player doesn't exist
+	 */
+	public static int pauseLoops(String playerName, int from, int to, boolean pause) {
+		PlayerData playerData = loopSceneManager.getRecordingPlayer(playerName);
+		MocapSceneFile sceneFile = playerData != null ? SceneFile.get(CommandOutput.LOGS, loopSceneManager.getPlayerSceneName(playerData.getName())) : null;
+		List<? extends MocapSceneElement> elements = sceneFile != null && sceneFile.exists() ? sceneFile.getAll(CommandOutput.LOGS) : null;
+		if (elements == null) return -1;
+
+		Set<Integer> changed = new HashSet<>();
+		for (MocapSceneElement element : elements) {
+			int number = TimeLoopExtension.getIteration(element.getName()) + 1;
+			if (number <= 0 || number < from || number > to) continue;
+			boolean paused = config.pausedLoops.contains(element.getName());
+			if (paused == pause) continue;
+			if (pause) config.pausedLoops.add(element.getName());
+			else config.pausedLoops.remove(element.getName());
+			changed.add(number);
+		}
+		if (!changed.isEmpty()) config.save();
+		return changed.size();
 	}
 
 	/** Names of scene elements are used instead of the name of the scene. */
