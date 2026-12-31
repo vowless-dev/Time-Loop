@@ -24,6 +24,7 @@ public class LoopState {
         state.addProperty("maxLoopsType", TimeLoop.maxLoopsType.getCommandName());
         state.addProperty("maxLoops", TimeLoop.maxLoops);
         state.addProperty("rewindType", TimeLoop.rewindType.getCommandName());
+        state.addProperty("playDistance", TimeLoop.playDistance);
 
         JsonObject toggles = new JsonObject();
         toggles.addProperty("trackItems", TimeLoop.trackItems);
@@ -36,6 +37,7 @@ public class LoopState {
         toggles.addProperty("showLoopNumbers", TimeLoop.showLoopNumbers);
         toggles.addProperty("showLoopInfo", TimeLoop.showLoopInfo);
         toggles.addProperty("displayTimeInTicks", TimeLoop.displayTimeInTicks);
+        toggles.addProperty("killsDropLoot", TimeLoop.killsDropLoot);
         state.add("toggles", toggles);
 
         JsonObject voice = new JsonObject();
