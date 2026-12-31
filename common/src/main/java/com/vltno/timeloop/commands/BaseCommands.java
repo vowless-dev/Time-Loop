@@ -8,6 +8,11 @@ import com.vltno.timeloop.*;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import com.vltno.timeloop.network.LoopState;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.server.level.ServerPlayer;
 import net.mt1006.mocap.api.v1.io.CommandOutput;
 import net.mt1006.mocap.mocap.playing.playable.SceneFile;
 import net.mt1006.mocap.mocap.files.SceneFiles;
@@ -28,7 +33,8 @@ public class BaseCommands {
                 .executes(BaseCommands::stop));
 
         parentBuilder.then(Commands.literal("reset")
-                .executes(BaseCommands::reset));
+                .executes(BaseCommands::askReset)
+                .then(Commands.literal("confirm").executes(BaseCommands::reset)));
 
         var deletePlayer = Commands.argument("player", StringArgumentType.string())
                 .suggests((context, builder) -> {
@@ -138,30 +144,21 @@ public class BaseCommands {
         return 1;
     }
 
-    private static int reset(CommandContext<CommandSourceStack> context) {
+    /** Asks first, as it deletes files: in a popup when the client has Time Loop, otherwise in the chat. */
+    private static int askReset(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        TimeLoop.stopLoop();
+        if (source.getEntity() instanceof ServerPlayer player && TimeLoop.stateSender.test(player, LoopState.askingReset())) return 1;
 
-        // Stop all mocap playbacks and clear + recreate scene files
-        PlaybackManager.stopAll(CommandOutput.DUMMY, null);
-        TimeLoop.loopSceneManager.forEachPlayerSceneName(playerSceneName -> {
-            SceneFile sceneFile = SceneFile.get(CommandOutput.LOGS, playerSceneName);
-            if (sceneFile != null && sceneFile.exists()) {
-                sceneFile.clear(CommandOutput.LOGS);
-            } else {
-                SceneFiles.add(CommandOutput.LOGS, playerSceneName);
-            }
-        });
+        Component confirm = Component.literal("[Confirm]").withStyle(style -> style.withColor(ChatFormatting.RED)
+                .withClickEvent(new ClickEvent.RunCommand("/loop reset confirm"))
+                .withHoverEvent(new HoverEvent.ShowText(Component.literal("Runs /loop reset confirm"))));
+        source.sendSuccess(() -> Component.literal("Reset the loop? The looped players and their recordings and scenes will be deleted. ").append(confirm), false);
+        return 1;
+    }
 
-
-        // Delete orphaned mocap recording files from disk
-        TimeLoop.removeAllRecordings();
-
-        TimeLoop.loopIteration = 0;
-        TimeLoop.config.loopIteration = 0;
-        TimeLoop.config.save();
-
-        source.sendSuccess(() -> Component.literal("Loop reset!"), true);
+    private static int reset(CommandContext<CommandSourceStack> context) {
+        String result = TimeLoop.resetLoop();
+        context.getSource().sendSuccess(() -> Component.literal(result), true);
         return 1;
     }
 }
