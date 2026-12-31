@@ -54,7 +54,6 @@ public class LoopScreen extends Screen {
     private @Nullable StringWidget statusLabel = null, messageLabel = null;
     private @Nullable Object builtFor = null;
     private Component message = Component.empty();
-    private boolean confirmReset = false;
     private int ticks = 0, page = 0;
 
     public LoopScreen() {
@@ -64,6 +63,8 @@ public class LoopScreen extends Screen {
 
     public static void onState(String json) {
         state = new JsonParser().parse(json).getAsJsonObject();
+        // the server asks after "/loop reset" was typed
+        if (state.has("askReset") && state.remove("askReset").getAsBoolean()) Minecraft.getInstance().gui.setScreen(new ResetScreen(Minecraft.getInstance().gui.screen()));
         if (Minecraft.getInstance().gui.screen() instanceof LoopScreen screen) screen.onStateReceived();
     }
 
@@ -116,7 +117,6 @@ public class LoopScreen extends Screen {
     @Override
     protected void init() {
         builtFor = getLayoutKey();
-        confirmReset = false;
         int left = left(), tabWidth = (panelWidth() - 2 * GAP) / 3;
 
         for (Tab t : Tab.values()) {
@@ -149,14 +149,7 @@ public class LoopScreen extends Screen {
 
         addButton(looping ? "Stop" : "Start", null, left, y, third, () -> command(looping ? "stop" : "start"));
         addButton("Skip", "Restarts the loop now", left + third + GAP, y, third, () -> command("skip")).active = looping;
-        addButton(confirmReset ? "Sure?" : "Reset", "Removes all looped players", left + 2 * (third + GAP), y, third, () -> {
-            boolean confirmed = confirmReset;
-            if (confirmed) command("reset");
-            rebuildWidgets();
-            confirmReset = !confirmed;
-            if (confirmReset) resetButton.setMessage(Component.literal("Sure?"));
-        });
-        resetButton = lastButton;
+        addButton("Reset", "Removes all looped players", left + 2 * (third + GAP), y, third, () -> minecraft.gui.setScreen(new ResetScreen(this)));
 
         y += ROW + 10;
         String type = choices.getOrDefault("loopType", state.get("loopType").getAsString());
@@ -175,7 +168,7 @@ public class LoopScreen extends Screen {
                 value -> command("settings maxLoops " + maxType + (limited ? " " + value : "")));
     }
 
-    private Button resetButton, lastButton;
+    private Button lastButton;
 
     private void initSettingsTab() {
         int half = (panelWidth() - GAP) / 2, i = 1;
