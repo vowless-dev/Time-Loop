@@ -45,6 +45,9 @@ public class LifecycleEvent {
         TimeLoop.trackBlocks = TimeLoop.config.trackBlocks;
         TimeLoop.waitForAllDeaths = TimeLoop.config.waitForAllDeaths;
         TimeLoop.showLoopNumbers = TimeLoop.config.showLoopNumbers;
+        TimeLoop.playDistance = TimeLoop.config.playDistance;
+        TimeLoop.killsDropLoot = TimeLoop.config.killsDropLoot;
+        if (TimeLoop.config.pausedLoops == null) TimeLoop.config.pausedLoops = new java.util.ArrayList<>();
 
         // Voice interaction settings
         TimeLoop.voiceInteractionEnabled = TimeLoop.config.voiceInteractionEnabled;
@@ -87,6 +90,7 @@ public class LifecycleEvent {
             mc.setSetting("hide_recorded_entities", "false");
             mc.setSetting("use_creative_game_mode", String.valueOf(!TimeLoop.hurtLoopedPlayers));
             mc.setSetting("block_actions_playback", String.valueOf(TimeLoop.trackBlocks));
+            mc.setSetting("kills_drop_loot", String.valueOf(TimeLoop.killsDropLoot)); // Mocap Plus 1.5.14
             mc.setSetting("hit_range", "1");
 
             // updateEntitiesToTrack sets both the entity list AND the tracking distance

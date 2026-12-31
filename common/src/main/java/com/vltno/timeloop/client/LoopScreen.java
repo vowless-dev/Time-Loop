@@ -28,6 +28,7 @@ public class LoopScreen extends Screen {
     private static final int GAP = 4, HEIGHT = 20, ROW = HEIGHT + 2, TOP = 36;
     private static final int REFRESH_TICKS = 10, RESPONSE_TIMEOUT_TICKS = 60;
     private static final String[] LOOP_TYPES = {"duration", "time_of_day", "sleep", "death", "manual"};
+    private static final String[] PLAY_DISTANCES = {"everywhere", "near_players"};
     private static final String[] MAX_LOOPS_TYPES = {"disabled", "stop_loop", "keep_newest", "keep_newest_delete"};
     private static final String[] REWIND_TYPES = {"none", "start_position", "join_position", "spawn_position"};
     private static final String[] SKIN_TYPES = {"skin_from_name", "skin_from_mineskin", "skin_from_file"};
@@ -40,7 +41,8 @@ public class LoopScreen extends Screen {
             Map.entry("trackItems", "Loop items"), Map.entry("trackInventory", "Reset inventory"), Map.entry("trackTimeOfDay", "Reset time of day"), Map.entry("trackChat", "Loop chat"),
             Map.entry("hurtLoopedPlayers", "Hurt looped players"), Map.entry("showLoopInfo", "Show loop bar"), Map.entry("displayTimeInTicks", "Time in ticks"),
             Map.entry("trackBlocks", "Loop blocks"), Map.entry("waitForAllDeaths", "Wait for all deaths"), Map.entry("showLoopNumbers", "Show loop numbers"),
-            Map.entry("trackVoice", "Loop voice"), Map.entry("togglePlayerVoiceIcon", "Voice icon"), Map.entry("voiceInteraction", "Sculk hears voices"));
+            Map.entry("trackVoice", "Loop voice"), Map.entry("togglePlayerVoiceIcon", "Voice icon"), Map.entry("voiceInteraction", "Sculk hears voices"),
+            Map.entry("killsDropLoot", "Kills drop loot"), Map.entry("everywhere", "Everywhere"), Map.entry("near_players", "Near players"));
 
     /** Returns false if the server doesn't support it. */
     public static BooleanSupplier stateRequester = () -> false;
@@ -166,6 +168,14 @@ public class LoopScreen extends Screen {
         int maxLoops = state.get("maxLoops").getAsInt();
         addValue("maxLoops", "Number of loops", limited ? String.valueOf(maxLoops > 0 ? maxLoops : 10) : null, y,
                 value -> command("settings maxLoops " + maxType + (limited ? " " + value : "")));
+
+        y += ROW;
+        int distance = state.has("playDistance") ? state.get("playDistance").getAsInt() : 0;
+        String where = choices.getOrDefault("playDistance", distance > 0 ? "near_players" : "everywhere");
+        addChoice("Play loops", "playDistance", PLAY_DISTANCES, where, y);
+        boolean near = where.equals("near_players");
+        addValue("playDistance", "Blocks from a player", near ? String.valueOf(distance > 0 ? distance : 64) : null, y,
+                value -> command("settings playDistance " + (near ? value : "0")));
     }
 
     private Button lastButton;
