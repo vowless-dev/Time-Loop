@@ -58,7 +58,6 @@ public class TimeLoopNeoForge {
 
         LOOP_LOGGER.info("TimeLoop mod initialized successfully (NeoForge)");
     }
-
     public static boolean isMocapMissing() {
         Optional<? extends ModContainer> mocap = ModList.get().getModContainerById("mocap");
         if (mocap.isEmpty()) return true;
