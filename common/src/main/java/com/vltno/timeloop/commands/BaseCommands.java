@@ -47,6 +47,28 @@ public class BaseCommands {
                         .then(Commands.argument("lastLoop", IntegerArgumentType.integer(1))
                                 .executes(context -> delete(context, IntegerArgumentType.getInteger(context, "lastLoop")))))));
 
+        var pausePlayer = Commands.argument("player", StringArgumentType.string())
+                .suggests((context, builder) -> {
+                    TimeLoop.loopSceneManager.forEachRecordingPlayer(playerData -> builder.suggest(StringArgumentType.escapeIfRequired(playerData.getName())));
+                    return builder.buildFuture();
+                });
+        parentBuilder.then(Commands.literal("pause").then(pausePlayer
+                .then(Commands.argument("loop", IntegerArgumentType.integer(1))
+                        .executes(context -> pause(context, IntegerArgumentType.getInteger(context, "loop"), true))
+                        .then(Commands.argument("lastLoop", IntegerArgumentType.integer(1))
+                                .executes(context -> pause(context, IntegerArgumentType.getInteger(context, "lastLoop"), true))))));
+
+        var resumePlayer = Commands.argument("player", StringArgumentType.string())
+                .suggests((context, builder) -> {
+                    TimeLoop.loopSceneManager.forEachRecordingPlayer(playerData -> builder.suggest(StringArgumentType.escapeIfRequired(playerData.getName())));
+                    return builder.buildFuture();
+                });
+        parentBuilder.then(Commands.literal("resume").then(resumePlayer
+                .then(Commands.argument("loop", IntegerArgumentType.integer(1))
+                        .executes(context -> pause(context, IntegerArgumentType.getInteger(context, "loop"), false))
+                        .then(Commands.argument("lastLoop", IntegerArgumentType.integer(1))
+                                .executes(context -> pause(context, IntegerArgumentType.getInteger(context, "lastLoop"), false))))));
+
         parentBuilder.then(Commands.literal("status")
                 .executes(BaseCommands::status));
     }
@@ -95,6 +117,19 @@ public class BaseCommands {
             source.sendFailure(Component.literal("Loop not running"));
         }
         return 0;
+    }
+
+    private static int pause(CommandContext<CommandSourceStack> context, int lastLoop, boolean pause) {
+        CommandSourceStack source = context.getSource();
+        String player = StringArgumentType.getString(context, "player");
+        int changed = TimeLoop.pauseLoops(player, IntegerArgumentType.getInteger(context, "loop"), lastLoop, pause);
+        if (changed < 0) {
+            source.sendFailure(Component.literal("Player '" + player + "' not found"));
+            return 0;
+        }
+        String loops = changed == 1 ? " loop" : " loops";
+        source.sendSuccess(() -> Component.literal((pause ? "Paused " : "Resumed ") + changed + loops + (TimeLoop.isLooping ? ", from the next restart on" : "")), true);
+        return changed;
     }
 
     private static int delete(CommandContext<CommandSourceStack> context, int lastLoop) {
