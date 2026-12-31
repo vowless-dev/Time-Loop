@@ -63,6 +63,11 @@ public class TimeLoopNeoForge {
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1").optional(); // allows joining without this mod
+        TimeLoop.stateSender = (player, payload) -> {
+            if (!player.connection.hasChannel(StatePayload.TYPE)) return false;
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payload);
+            return true;
+        };
         registrar.playToServer(StateRequestPayload.TYPE, StateRequestPayload.CODEC, (payload, context) -> context.reply(LoopState.create()));
         registrar.playToClient(StatePayload.TYPE, StatePayload.CODEC, (payload, context) -> LoopScreenAccess.onState(payload.json()));
     }
