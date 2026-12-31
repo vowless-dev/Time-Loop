@@ -1,5 +1,7 @@
 package com.vltno.timeloop.commands;
 
+import com.vltno.timeloop.PlayerData;
+
 import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -69,6 +71,10 @@ public class BaseCommands {
                         .then(Commands.argument("lastLoop", IntegerArgument.integer(1))
                                 .executes(context -> pause(context, IntegerArgument.getInteger(context, "lastLoop"), false))))));
 
+        parentBuilder.then(Commands.literal("checkpoint")
+                .executes(context -> checkpoint(context, true))
+                .then(Commands.literal("clear").executes(context -> checkpoint(context, false))));
+
         parentBuilder.then(Commands.literal("status")
                 .executes(BaseCommands::status));
     }
@@ -117,6 +123,24 @@ public class BaseCommands {
             source.sendFailure(Component.literal("Loop not running"));
         }
         return 0;
+    }
+
+    private static int checkpoint(CommandContext<CommandSourceStack> context, boolean set) {
+        CommandSourceStack source = context.getSource();
+        if (!(source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) {
+            source.sendFailure(Component.literal("Only players have checkpoints"));
+            return 0;
+        }
+        PlayerData playerData = TimeLoop.loopSceneManager.getRecordingPlayer(player.getName().getString());
+        if (playerData == null) {
+            source.sendFailure(Component.literal("Start the loop first"));
+            return 0;
+        }
+        playerData.setCheckpoint(set ? player.position() : null, set ? player.level().dimension().toString() : null);
+        TimeLoop.config.save();
+        String rewind = TimeLoop.rewindType == com.vltno.timeloop.types.RewindTypes.CHECKPOINT ? "" : " Set the rewind type to checkpoint to go back there.";
+        source.sendSuccess(() -> Component.literal(set ? "Checkpoint set, you go back here when the loop restarts." + rewind : "Checkpoint removed"), false);
+        return 1;
     }
 
     private static int pause(CommandContext<CommandSourceStack> context, int lastLoop, boolean pause) {
