@@ -4,6 +4,7 @@ import com.vltno.timeloop.*;
 import com.vltno.timeloop.commands.LoopCommands;
 import com.vltno.timeloop.fabric.events.*;
 import com.vltno.timeloop.network.LoopState;
+import com.vltno.timeloop.TimeLoop;
 import com.vltno.timeloop.network.StatePayload;
 import com.vltno.timeloop.network.StateRequestPayload;
 import net.fabricmc.api.ModInitializer;
@@ -51,6 +52,11 @@ public class TimeLoopFabric implements ModInitializer {
 
         PayloadTypeRegistry.playC2S().register(StateRequestPayload.TYPE, StateRequestPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(StatePayload.TYPE, StatePayload.CODEC);
+        TimeLoop.stateSender = (player, payload) -> {
+            if (!ServerPlayNetworking.canSend(player, StatePayload.TYPE)) return false;
+            ServerPlayNetworking.send(player, payload);
+            return true;
+        };
         ServerPlayNetworking.registerGlobalReceiver(StateRequestPayload.TYPE, (payload, context) -> context.responseSender().sendPacket(LoopState.create()));
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
