@@ -46,6 +46,9 @@ public class TimeLoopConfig {
     public boolean trackBlocks = true;
     public boolean waitForAllDeaths = false;
     public boolean showLoopNumbers = false;
+    public int playDistance = 0; // loops start only if a player is this close to where they start, 0: everywhere
+    public boolean killsDropLoot = true;
+    public java.util.List<String> pausedLoops = new java.util.ArrayList<>(); // names of recordings that don't play
 
     /* ------------- Voice interaction (sculk / warden) ------------- */
 
