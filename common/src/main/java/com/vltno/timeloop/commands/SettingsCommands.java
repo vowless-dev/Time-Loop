@@ -81,6 +81,22 @@ public class SettingsCommands {
         }
 
         settingsNode.then(maxLoopsNode);
+
+        settingsNode.then(Commands.literal("playDistance")
+                .executes(context -> {
+                    String message = "Loops play " + (TimeLoop.playDistance > 0 ? "if a player is within " + TimeLoop.playDistance + " blocks of where they start" : "everywhere");
+                    context.getSource().sendSuccess(() -> Component.literal(message), false);
+                    return 1;
+                })
+                .then(Commands.argument("blocks", IntegerArgument.integer(0))
+                        .executes(context -> {
+                            int blocks = IntegerArgument.getInteger(context, "blocks");
+                            TimeLoop.playDistance = blocks;
+                            TimeLoop.config.playDistance = blocks;
+                            TimeLoop.config.save();
+                            context.getSource().sendSuccess(() -> Component.literal("Loops play " + (blocks > 0 ? "if a player is within " + blocks + " blocks of where they start, from the next restart on" : "everywhere")), true);
+                            return 1;
+                        })));
         //endregion
 
         //region modifyPlayer

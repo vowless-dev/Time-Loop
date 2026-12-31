@@ -33,6 +33,8 @@ public class TogglesCommands {
 
         togglesNode.then(CommandUtils.toggleCommand(() -> TimeLoop.trackBlocks, "trackBlocks", TogglesCommands::trackBlocks));
 
+        togglesNode.then(CommandUtils.toggleCommand(() -> TimeLoop.killsDropLoot, "killsDropLoot", TogglesCommands::killsDropLoot));
+
         togglesNode.then(CommandUtils.toggleCommand(() -> TimeLoop.waitForAllDeaths, "waitForAllDeaths", TogglesCommands::waitForAllDeaths));
 
         togglesNode.then(CommandUtils.toggleCommand(() -> TimeLoop.showLoopNumbers, "showLoopNumbers", TogglesCommands::showLoopNumbers));
@@ -156,6 +158,22 @@ public class TogglesCommands {
 
         source.sendSuccess(() -> Component.literal("Hurt looped players is set to: " + newHurtLoopedPlayers), true);
         LoopCommands.LOOP_COMMANDS_LOGGER.info("Hurt looped players set to {}", newHurtLoopedPlayers);
+        return 1;
+    }
+
+    private static int killsDropLoot(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        boolean newKillsDropLoot = BooleanArgument.getBool(context, "value");
+        TimeLoop.killsDropLoot = newKillsDropLoot;
+        TimeLoop.config.killsDropLoot = newKillsDropLoot;
+        TimeLoop.config.save();
+
+        if (TimeLoop.mocapController != null) {
+            TimeLoop.mocapController.setSetting("kills_drop_loot", String.valueOf(newKillsDropLoot));
+        }
+
+        source.sendSuccess(() -> Component.literal("Kills drop loot is set to: " + newKillsDropLoot), true);
+        LoopCommands.LOOP_COMMANDS_LOGGER.info("Kills drop loot set to {}", newKillsDropLoot);
         return 1;
     }
 
