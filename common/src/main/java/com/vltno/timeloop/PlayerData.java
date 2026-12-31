@@ -74,6 +74,29 @@ public class PlayerData {
         this.skin = skin;
     }
 
+    private double checkpointX, checkpointY, checkpointZ;
+    private boolean hasCheckpoint;
+    private String checkpointDimension; // like ResourceKey[minecraft:dimension / minecraft:overworld]
+
+    /** Set with /loop checkpoint, used by the rewind type "checkpoint". */
+    public Vec3 getCheckpoint() {
+        return hasCheckpoint ? new Vec3(checkpointX, checkpointY, checkpointZ) : null;
+    }
+
+    public String getCheckpointDimension() {
+        return checkpointDimension;
+    }
+
+    public void setCheckpoint(Vec3 pos, String dimension) {
+        hasCheckpoint = pos != null;
+        if (pos != null) {
+            checkpointX = pos.x;
+            checkpointY = pos.y;
+            checkpointZ = pos.z;
+        }
+        checkpointDimension = dimension;
+    }
+
     public Vec3 getStartPosition() {
         return hasStartPosition ? new Vec3(startPosX, startPosY, startPosZ) : null;
     }
