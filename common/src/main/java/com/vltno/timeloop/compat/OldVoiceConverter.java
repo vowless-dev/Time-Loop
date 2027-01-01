@@ -80,13 +80,15 @@ public final class OldVoiceConverter {
             if (!matcher.matches()) continue;
 
             int segment = Integer.parseInt(matcher.group(2));
-            String recordingName = playerName + "_loop" + matcher.group(1) + (segment > 0 ? "_" + (segment + 1) : "");
+            // the old voice files have the number of the loop they were recorded in, the recording is saved with the next one
+            int loop = Integer.parseInt(matcher.group(1)) + 1;
+            String recordingName = playerName + "_loop" + loop + (segment > 0 ? "_" + (segment + 1) : "");
 
             // if recording wasn't really split, then it doesn't have a number of the segment in its name
             boolean hasFirstSegment = Files.exists(playerDirectory.resolve("iter_" + matcher.group(1) + "_seg_0.tlva"));
             RecordingFile segmentFile = RecordingFile.get(CommandOutput.DUMMY, recordingName);
             if (segment > 0 && !hasFirstSegment && (segmentFile == null || !segmentFile.exists())) {
-                recordingName = playerName + "_loop" + matcher.group(1);
+                recordingName = playerName + "_loop" + loop;
             }
             try {
                 convertFile(file, recordingName, getStartTick(sceneName, recordingName));
